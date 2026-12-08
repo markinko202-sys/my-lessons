@@ -61,7 +61,7 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
    <form id="cin"><p style="margin:8px 0">Войди, чтобы Mac, телефон и онлайн-сайт видели одно и то же.</p>
     <label for="cem">Почта</label><input type="email" id="cem" autocomplete="username" required>
     <label for="cpw">Пароль</label><input type="password" id="cpw" autocomplete="current-password" required>
-    <p style="margin:10px 0 0"><button class="btn sm">Войти</button></p></form>
+    <p style="margin:10px 0 0"><button class="btn sm">Войти</button></p><p id="cerr" role="alert" style="margin:8px 0 0;color:#a8333f" hidden></p></form>
    <div id="cout"><p style="margin:8px 0" id="cst"></p><button class="btn ghost sm" id="cex">Выйти</button></div></div>
   <div class="card pad" id="drop" tabindex="0" role="button"><span class="pic" data-p="shot"></span><div><b>Кинь сюда скрин календаря</b></div><small>перетащи, вставь ⌘V или нажми. Уроки добавятся сами. Скрин с урока кидай прямо на карточку ученика.</small><input type="file" id="file" accept="image/*" hidden></div>
   <div class="card pad"><h2>Заметки</h2><textarea id="nt" placeholder="Что не забыть…"></textarea><button class="btn sm" id="nadd">Добавить</button><div id="notes"></div></div>
@@ -196,7 +196,10 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.
  else if(q('[data-un]'))op({op:'unshot',id:open,shot:q('[data-un]').dataset.un}).then(thumbs);
  else if(e.target.id==='ov')close()});
 $('#add').onclick=()=>edit();
-$('#cin').onsubmit=async e=>{e.preventDefault();S=await post('/api/cloud/login',JSON.stringify({email:$('#cem').value,password:$('#cpw').value}));$('#cpw').value='';draw();toast('Вход выполнен')};
+$('#cin').onsubmit=async e=>{e.preventDefault();const er=$('#cerr');er.hidden=true;
+ try{S=await post('/api/cloud/login',JSON.stringify({email:$('#cem').value,password:$('#cpw').value}))}
+ catch(x){er.textContent='Войти не получилось: '+(x.message==='Invalid login credentials'?'неверная почта или пароль':x.message==='Email not confirmed'?'почта не подтверждена, пересоздай пользователя с Auto Confirm User':x.message);er.hidden=false;return}
+ $('#cpw').value='';draw();toast('Вход выполнен')};
 $('#cex').onclick=async()=>{S=await post('/api/cloud/logout');draw()};
 $('#prev').onclick=()=>{week--;draw()};$('#next').onclick=()=>{week++;draw()};$('#now').onclick=()=>{week=0;draw()};
 $('#nadd').onclick=()=>{const v=$('#nt').value.trim();if(v)op({op:'note_add',text:v}).then(()=>$('#nt').value='')};
