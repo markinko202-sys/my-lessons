@@ -57,6 +57,12 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
   <div id="week"></div>
  </main>
  <aside>
+  <div class="card pad" id="cloud" hidden><h2>Общая база</h2>
+   <form id="cin"><p style="margin:8px 0">Войди, чтобы Mac, телефон и онлайн-сайт видели одно и то же.</p>
+    <label for="cem">Почта</label><input type="email" id="cem" autocomplete="username" required>
+    <label for="cpw">Пароль</label><input type="password" id="cpw" autocomplete="current-password" required>
+    <p style="margin:10px 0 0"><button class="btn sm">Войти</button></p></form>
+   <div id="cout"><p style="margin:8px 0" id="cst"></p><button class="btn ghost sm" id="cex">Выйти</button></div></div>
   <div class="card pad" id="drop" tabindex="0" role="button"><span class="pic" data-p="shot"></span><div><b>Кинь сюда скрин календаря</b></div><small>перетащи, вставь ⌘V или нажми. Уроки добавятся сами. Скрин с урока кидай прямо на карточку ученика.</small><input type="file" id="file" accept="image/*" hidden></div>
   <div class="card pad"><h2>Заметки</h2><textarea id="nt" placeholder="Что не забыть…"></textarea><button class="btn sm" id="nadd">Добавить</button><div id="notes"></div></div>
   <div class="card pad"><div class="sec"><span class="pic" data-p="bell" style="width:44px;height:44px"></span><h2>Напоминания</h2></div>
@@ -148,6 +154,9 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  if(view==='cal')document.querySelector('.cal-box').scrollLeft=scroll;
  $('#notes').innerHTML=S.notes.map(n=>`<div class="note">${esc(n.text)}<small>${fmt(new Date(n.at),{day:'numeric',month:'short'})}</small><button data-note="${esc(n.id)}" aria-label="Убрать заметку">✕</button></div>`).join('');
  $('#every').value=S.settings.every||2;
+ const cl=S.cloud;$('#cloud').hidden=!cl;
+ if(cl){$('#cin').hidden=!!cl.email;$('#cout').hidden=!cl.email;
+  $('#cst').textContent=cl.email+(cl.error?' · не синхронизировано: '+cl.error:cl.synced?' · сохранено в '+cl.synced:' · подключаюсь…')}
  document.title=(todo.length?`(${todo.length}) `:'')+'Мои уроки';
 }
 
@@ -170,7 +179,7 @@ function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Da
  if(id){$('#del').onclick=async()=>{await op({op:'delete',id});close();toast('Урок убран','Вернуть',()=>op({op:'restore',id}))};
   $('#es_add').onclick=()=>$('#ef').click();$('#ef').onchange=e=>attach(id,e.target.files)}}
 function thumbs(){const l=S.lessons.find(x=>x.id===open);if(!l||!$('#th'))return;
- $('#th').innerHTML=l.shots.map(s=>`<figure><a href="/shots/${esc(s)}" target="_blank"><img src="/shots/${esc(s)}" alt="скрин"></a><button data-un="${esc(s)}" aria-label="Открепить">✕</button></figure>`).join('')}
+ $('#th').innerHTML=l.shots.map(s=>`<figure><a href="/shots/${esc(s)}" target="_blank"><img src="/shots/${esc(s)}" alt="скрин" onerror="this.closest('figure').remove()"></a><button data-un="${esc(s)}" aria-label="Открепить">✕</button></figure>`).join('')}
 async function attach(id,files){for(const f of files)S=await post('/api/shot?lesson='+encodeURIComponent(id),f);draw();thumbs();toast('Скрин прикреплён')}
 
 async function calendar(file){toast('Читаю скрин…');const r=await post('/api/parse',file);$('#toast').hidden=true;
@@ -187,6 +196,8 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.
  else if(q('[data-un]'))op({op:'unshot',id:open,shot:q('[data-un]').dataset.un}).then(thumbs);
  else if(e.target.id==='ov')close()});
 $('#add').onclick=()=>edit();
+$('#cin').onsubmit=async e=>{e.preventDefault();S=await post('/api/cloud/login',JSON.stringify({email:$('#cem').value,password:$('#cpw').value}));$('#cpw').value='';draw();toast('Вход выполнен')};
+$('#cex').onclick=async()=>{S=await post('/api/cloud/logout');draw()};
 $('#prev').onclick=()=>{week--;draw()};$('#next').onclick=()=>{week++;draw()};$('#now').onclick=()=>{week=0;draw()};
 $('#nadd').onclick=()=>{const v=$('#nt').value.trim();if(v)op({op:'note_add',text:v}).then(()=>$('#nt').value='')};
 $('#every').onchange=e=>op({op:'settings',every:+e.target.value});
@@ -207,7 +218,7 @@ function samePerson(a,b){a=nkey(a);b=nkey(b);if(a===b)return true;if(a.length!==
  const d=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);return d.length===1&&d[0]<a.length-1&&LOOK.some(p=>p.includes(a[d[0]])&&p.includes(b[d[0]]))}
 const twin=(ls,x)=>ls.find(l=>l.date===x.date&&l.start===x.start&&samePerson(l.name,x.name));
 const uid=()=>Math.random().toString(36).slice(2,12);
-const empty=()=>({lessons:[],notes:[],trash:[],settings:{},avatars:{}});
+const empty=()=>({lessons:[],notes:[],trash:[],gone_notes:[],settings:{},avatars:{}});
 function load(){try{return Object.assign(empty(),JSON.parse(localStorage.getItem(STORE)))}catch(e){return empty()}}
 function pin(d){for(const l of d.lessons){let who=Object.keys(d.avatars).find(k=>samePerson(k,l.name));
  if(who===undefined){who=nkey(l.name);const used=Object.values(d.avatars),times=i=>used.filter(u=>u===i).length;d.avatars[who]=ORDER.reduce((a,b)=>times(b)<times(a)?b:a)}l.av=d.avatars[who]}}
@@ -220,26 +231,26 @@ function clean(f){const o={};for(const[k,v]of Object.entries(f||{})){
  else if(k==='name'&&String(v).trim())o[k]=String(v).trim().slice(0,80);
  else if(k==='note')o[k]=String(v).slice(0,5000);
  else if(k==='state'&&['active','moving','moved','cancelled'].includes(v))o[k]=v}return o}
-function lesson(f){const l={id:uid(),lesson:false,homework:false,note:'',state:'active',...clean(f),shots:[]};
+function lesson(f){const l={id:uid(),lesson:false,homework:false,note:'',state:'active',...clean(f),shots:[],at:Date.now()};
  return['name','date','start','end'].every(k=>l[k])?l:null}
 function apply(o){const d=load(),find=(a=d.lessons)=>a.find(l=>l.id===o.id);
- if(o.op==='patch')Object.assign(find(),clean(o.fields));
+ if(o.op==='patch')Object.assign(find(),clean(o.fields),{at:Date.now()});
  else if(o.op==='add')for(const f of o.lessons){const l=lesson(f);if(!l)continue;
   const names=d.lessons.filter(x=>samePerson(x.name,l.name)).map(x=>x.name),n=a=>names.filter(x=>x===a).length;
   if(names.length)l.name=names.reduce((a,b)=>n(b)>n(a)?b:a);
-  const old=twin(d.lessons,l);if(!old)d.lessons.push(l);else if(old.state==='moved')old.state='active'}
- else if(o.op==='delete'){const l=find();d.lessons=d.lessons.filter(x=>x!==l);d.trash.push(l)}
- else if(o.op==='restore'){const l=find(d.trash);d.trash=d.trash.filter(x=>x!==l);d.lessons.push(l)}
- else if(o.op==='moved')d.lessons.forEach(l=>{if(o.ids.includes(l.id))l.state='moved'});
- else if(o.op==='unshot'){const l=find();l.shots=l.shots.filter(s=>s!==o.shot)}
+  const old=twin(d.lessons,l);if(!old)d.lessons.push(l);else if(old.state==='moved'){old.state='active';old.at=Date.now()}}
+ else if(o.op==='delete'){const l=find();d.lessons=d.lessons.filter(x=>x!==l);l.at=Date.now();d.trash.push(l)}
+ else if(o.op==='restore'){const l=find(d.trash);d.trash=d.trash.filter(x=>x!==l);l.at=Date.now();d.lessons.push(l)}
+ else if(o.op==='moved')d.lessons.forEach(l=>{if(o.ids.includes(l.id)){l.state='moved';l.at=Date.now()}});
+ else if(o.op==='unshot'){const l=find();l.shots=l.shots.filter(s=>s!==o.shot);l.at=Date.now()}
  else if(o.op==='note_add')d.notes.unshift({id:uid(),text:String(o.text).slice(0,5000),at:new Date().toISOString()});
- else if(o.op==='note_del')d.notes=d.notes.filter(n=>n.id!==o.id);
+ else if(o.op==='note_del'){d.notes=d.notes.filter(n=>n.id!==o.id);d.gone_notes.push(o.id)}
  return save(d)}
 
 op=async o=>{S=apply(o);draw()};
 pull=async()=>{S=load();draw()};
 
-document.querySelector('aside').insertAdjacentHTML('beforeend',`<div class="card pad"><h2>Копия</h2><p style="margin:8px 0">Уроки хранятся только в этом браузере.</p>
+document.querySelector('aside').insertAdjacentHTML('beforeend',`<div class="card pad"><h2>Копия</h2><p style="margin:8px 0">Запасной файл со всеми уроками.</p>
  <button class="btn sm" id="imp">Загрузить из файла</button> <button class="btn ghost sm" id="exp">Скачать копию</button><input type="file" id="impf" accept=".json,application/json" hidden></div>`);
 $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -362,7 +373,7 @@ async function addShot(lessonId,file){
  const img=await createImageBitmap(file),k=Math.min(1,1800/img.width),c=canvasOf(img,0,0,img.width,img.height,k);
  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)),id=uid();
  await box('readwrite',s=>s.put(blob,id));
- const d=load(),l=d.lessons.find(x=>x.id===lessonId);l.shots.push(id);return save(d)}
+ const d=load(),l=d.lessons.find(x=>x.id===lessonId);l.shots.push(id);l.at=Date.now();return save(d)}
 
 post=async(url,file)=>{try{
  if(url==='/api/parse'){
@@ -383,5 +394,72 @@ $('#drop').insertAdjacentHTML('beforeend','<div style="margin-top:8px"><button c
 $('#clip').onclick=async e=>{e.stopPropagation();try{
   for(const item of await navigator.clipboard.read()){const type=item.types.find(t=>t.startsWith('image/'));if(type)return calendar(await item.getType(type))}
   toast('В буфере нет картинки')}catch(err){toast('Браузер не дал прочитать буфер. Нажми ⌘V или выбери файл.')}};
+// Общая база в Supabase. Те же правила слияния, что в cloud.py.
+const CLOUD_URL=window.TRACKER_CLOUD_URL||'https://bowvbkevqdegevymunfm.supabase.co';
+// publishable key открытый по замыслу: без входа таблица недоступна
+const CLOUD_KEY='sb_publishable_vpgramldvKC1fCzvvW24NQ_qYE8pocw';
+const SESSION='mylessons-cloud',info={error:'',synced:''};
+const session=()=>{try{return JSON.parse(localStorage.getItem(SESSION))}catch(e){return null}};
+async function request(method,path,body,token,prefer){
+ const headers={apikey:CLOUD_KEY,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
+ let r;try{r=await fetch(CLOUD_URL+path,{method,headers,body:body&&JSON.stringify(body),cache:'no-store'})}catch(e){throw Error('нет связи с базой')}
+ const text=await r.text(),j=text?JSON.parse(text):null;
+ if(!r.ok)throw Object.assign(Error(j?.msg||j?.error_description||j?.message||'ошибка '+r.status),{status:r.status});return j}
+function keep(r){const s={email:r.user.email,access:r.access_token,refresh:r.refresh_token,until:Date.now()+((r.expires_in||3600)-60)*1000};localStorage.setItem(SESSION,JSON.stringify(s));return s}
+async function token(){let s=session();if(!s)return null;
+ if(Date.now()>s.until)s=keep(await request('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh}));return s.access}
+
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+// объединяет две копии (a — своя, b — из базы): побеждает более свежая запись
+function merge(a,b){
+ const records=new Map();
+ for(const doc of[b,a])for(const[dead,name]of[[false,'lessons'],[true,'trash']])for(const l of doc[name]||[]){
+  const cur=records.get(l.id);if(!cur||(l.at||0)>=(cur.l.at||0))records.set(l.id,{l:{...l},dead})}
+ const all=[...records.values()],lessons=[],trash=all.filter(r=>r.dead).map(r=>r.l);
+ // один и тот же урок, добавленный на двух устройствах, сливаем в один
+ for(const l of all.filter(r=>!r.dead).map(r=>r.l).sort((x,y)=>(y.at||0)-(x.at||0)||cmp(x.id,y.id))){
+  const k=twin(lessons,l);if(!k){lessons.push(l);continue}
+  for(const f of['lesson','homework','trial','renewed'])if(l[f])k[f]=true;
+  k.shots=[...(k.shots||[]),...(l.shots||[]).filter(x=>!(k.shots||[]).includes(x))];
+  if(l.note&&!(k.note||'').includes(l.note))k.note=((k.note||'')+'\n'+l.note).trim();
+  k.at=l.at=Date.now();trash.push(l)}
+ const gone=[...new Set([...(a.gone_notes||[]),...(b.gone_notes||[])])].sort(),notes=new Map();
+ for(const doc of[b,a])for(const n of doc.notes||[])if(!gone.includes(n.id))notes.set(n.id,n);
+ const sa=a.settings||{},sb=b.settings||{};
+ const d={lessons:lessons.sort((x,y)=>cmp(x.date+x.start+x.id,y.date+y.start+y.id)),trash:trash.sort((x,y)=>cmp(x.id,y.id)),
+  notes:[...notes.values()].sort((x,y)=>cmp((y.at||'')+y.id,(x.at||'')+x.id)),gone_notes:gone,
+  settings:{...((sa.at||0)>(sb.at||0)?sa:Object.keys(sb).length?sb:sa)},avatars:{...a.avatars,...b.avatars}};
+ pin(d);return d}
+
+async function syncOnce(){
+ const t=await token();if(!t)return;
+ for(let i=0;i<4;i++){
+  const rows=await request('GET','/rest/v1/tracker?select=data,version',null,t),merged=merge(load(),rows[0]?.data||{});
+  if(!rows.length){try{await request('POST','/rest/v1/tracker',{data:merged,version:1},t)}catch(e){if(e.status===409)continue;throw e}}
+  else if(canon(merged)!==canon(rows[0].data)){const v=rows[0].version;
+   const done=await request('PATCH','/rest/v1/tracker?version=eq.'+v,{data:merged,version:v+1,updated_at:new Date().toISOString()},t,'return=representation');
+   if(!done.length)continue}
+  save(merge(load(),merged));  // правки, сделанные во время обмена, не теряем
+  info.error='';info.synced=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return}
+ throw Error('база занята, попробую позже')}
+const state=()=>({...load(),cloud:{...info,email:session()?.email||''}});
+const show=()=>{S=state();draw()};
+let queue=Promise.resolve();
+// обмены идут по очереди, чтобы не мешать друг другу
+const sync=()=>queue=queue.then(syncOnce).catch(e=>{info.error=e.message}).then(()=>{if(session())show()});
+
+const localOp=op,localPost=post;
+op=async o=>{await localOp(o);show();if(session())sync()};
+pull=async()=>{show();if(session())sync()};
+post=async(url,body)=>{
+ if(url==='/api/cloud/login'){const j=JSON.parse(body);
+  try{keep(await request('POST','/auth/v1/token?grant_type=password',{email:j.email.trim(),password:j.password}))}catch(e){toast('Не получилось войти: '+e.message);throw e}
+  await sync();return state()}
+ if(url==='/api/cloud/logout'){localStorage.removeItem(SESSION);info.error=info.synced='';return state()}
+ const r=await localPost(url,body);
+ if(url.startsWith('/api/shot')){if(session())sync();return state()}
+ return r};
+addEventListener('visibilitychange',()=>{if(!document.hidden&&session())sync()});
 pull();setInterval(pull,20000);
 </script></body></html>
