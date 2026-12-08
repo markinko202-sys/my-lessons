@@ -116,9 +116,12 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
  <button class="more" data-open aria-label="Заметка, скрины, перенос">✎</button></div>`}
 
 const plural=new Intl.PluralRules('ru-RU');
-function left(ls){const a=ls.filter(l=>l.state==='active'),n=a.filter(l=>!done(l)).length;
+// что осталось за день: сначала уроки, а когда все уроки созданы — домашки
+function rest(a){const u=a.filter(l=>!l.lesson).length;return u?[u,false]:[a.filter(l=>!done(l)).length,true]}
+function left(ls){const a=ls.filter(l=>l.state==='active'),[n,hw]=rest(a);
  if(!a.length)return'';if(!n)return'<span class="left ok">✓ всё готово</span>';
- return`<span class="left">сделать <b>${n}</b> ${{one:'урок',few:'урока'}[plural.select(n)]||'уроков'}</span>`}
+ const f=hw?['домашку','домашки','домашек']:['урок','урока','уроков'];
+ return`<span class="left">сделать <b>${n}</b> ${f[{one:0,few:1}[plural.select(n)]??2]}</span>`}
 
 let view='list';try{view=localStorage.getItem('view')==='cal'?'cal':'list'}catch(e){}
 const HH=88;// высота часа в календаре, px
@@ -129,8 +132,8 @@ function calendarView(days,all,today){
  const span=l=>{const a=mins(l.start);let len=(mins(l.end)-a+1440)%1440;return[a,a+(len||50)]};
  const from=wl.length?Math.floor(Math.min(...wl.map(l=>span(l)[0]))/60):10,to=wl.length?Math.ceil(Math.max(...wl.map(l=>span(l)[1]))/60):22;
  const height=(to-from)*HH;
- const head=days.map(d=>{const a=wl.filter(l=>lday(l)===d&&l.state==='active'),n=a.filter(l=>!done(l)).length;
-  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em>сделать ${n}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
+ const head=days.map(d=>{const a=wl.filter(l=>lday(l)===d&&l.state==='active'),[n,hw]=rest(a);
+  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em>сделать ${n}${hw?' дз':''}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
  const hours=Array.from({length:to-from},(_,i)=>`<span style="top:${i*HH}px">${String((from+i)%24).padStart(2,'0')}:00</span>`).join('');
  const cols=days.map(d=>{const ls=wl.filter(l=>lday(l)===d).sort((a,b)=>span(a)[0]-span(b)[0]);
   // пересекающиеся по времени делят ширину колонки
