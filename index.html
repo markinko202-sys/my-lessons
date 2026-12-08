@@ -48,6 +48,7 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
 .les.soon,.ev.soon{background:#FFD9AE;border-color:#F08A24;box-shadow:0 5px 0 #F7BE80;opacity:1}.les.urgent,.ev.urgent{background:#FFC4C4;border-color:#D8343F;box-shadow:0 5px 0 #EE9A9A;opacity:1}.ev.soon,.ev.urgent{box-shadow:none}.les.soon .who>span,.les.urgent .who>span{color:var(--ink)}
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
 @media(max-width:620px){.les{grid-template-columns:44px 1fr 36px}.les .pic.av{width:44px;height:44px}.chk{grid-row:2;min-width:0;justify-content:center}.chk.c1{grid-column:1/3}.chk.c2,.next{grid-row:2;grid-column:2/4;justify-self:end}.next{gap:6px}.steps{min-width:0}.more{grid-column:3;grid-row:1}.stats{grid-template-columns:1fr}.f3{grid-template-columns:1fr}}
+.les .pic.av{position:relative}.fl{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:1.25rem;line-height:1;filter:drop-shadow(0 1px 1px #0004)}
 .card:has(#every){display:none!important}
 </style><meta name="robots" content="noindex"></head><body><div class="wrap">
 <header><span class="pic" data-p="cat"></span><div><h1>Мои уроки</h1><p id="date"></p></div><span class="sp"></span><button class="btn" id="add">+ Урок</button></header>
@@ -96,6 +97,10 @@ function status(l){const[a,b,dl]=times(l),n=Date.now();if(l.state!=='active')ret
 // урок ещё не сделан, а начало близко: меньше 4 часов — оранжевый, меньше 2 — красный
 function near(l){if(l.state!=='active'||l.lesson)return'';const[a,b]=times(l),n=Date.now();if(n>=b)return'';return a-n<2*36e5?'urgent':a-n<4*36e5?'soon':''}
 function until(l){const m=Math.ceil((times(l)[0]-Date.now())/6e4);if(m<=0)return'идёт сейчас';return'через '+(m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':'')}
+// флаг ученика: у нового урока берётся с других уроков того же человека
+const FLAGS=[['','без флага'],['🇬🇧','английский'],['🇺🇸','США'],['🇮🇪','Ирландия'],['🇵🇱','польский'],['🇫🇷','французский'],['🇩🇪','немецкий'],['🇪🇸','испанский'],['🇦🇷','Аргентина'],['🇲🇽','Мексика'],['🇮🇹','итальянский'],['🇧🇷','португальский'],['🇬🇷','греческий'],['🇨🇾','Кипр'],['🇹🇷','турецкий'],['🇨🇳','китайский'],['🇰🇷','корейский'],['🇯🇵','японский'],['🇮🇳','Индия'],['🇲🇾','Малайзия'],['🇦🇪','ОАЭ'],['🇸🇦','Саудовская Аравия'],['🇮🇶','Ирак'],['🇮🇷','персидский'],['🇪🇬','Египет'],['🇱🇧','Ливан'],['🇯🇴','Иордания'],['🇸🇾','Сирия']];
+const plain=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const flagOf=l=>l.flag??S.lessons.find(x=>x.flag!==undefined&&plain(x.name)===plain(l.name))?.flag??'';
 const sorted=a=>[...a].sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
 
 function toast(msg,label,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,6000)}
@@ -110,8 +115,8 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
  const tag={moved:'<span class="tag red">перенесён</span>',moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>'}[st]||'';
  const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':''}" data-chk="${k}" aria-pressed="${l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?'создано':'отметить'}</small></span></button>`;
  const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?chk('homework','','Домашка','hw'):''}</div>`;
- return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}</span>
- <button class="who" data-open><b>${esc(l.name)}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
+ return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}${flagOf(l)?`<i class="fl" aria-hidden="true">${flagOf(l)}</i>`:''}</span>
+ <button class="who" data-open><b>${esc(l.name)}${flagOf(l)?' '+flagOf(l):''}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
  ${off?'<span></span><span></span>':chk('lesson','c1','Урок','book')+(l.trial?steps:chk('homework','c2','Домашка','hw'))}
  <button class="more" data-open aria-label="Заметка, скрины, перенос">✎</button></div>`}
 
@@ -142,7 +147,7 @@ function calendarView(days,all,today){
    const cls=near(l)||(off?'off':['done','late','due'].includes(st)?st:l.trial?'trial':'');
    const mark=(k,t)=>`<button data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
    const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
-   return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${esc(l.name)}</b></button>${marks}</div>`}));
+   return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${flagOf(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
   return`<div class="col ${d===today?'today':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
  return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
 
@@ -150,7 +155,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  $('#date').textContent=fmt(day(today),{weekday:'long',day:'numeric',month:'long'});
  const todo=act.filter(l=>['due','late'].includes(status(l)));
  const hot=act.filter(near),w=$('#warn');w.hidden=!hot.length;w.className=hot.some(l=>near(l)==='urgent')?'urgent':'';
- w.innerHTML=hot.length?`<h2>⚠ ${hot.length>1?'Уроки ещё не готовы':'Урок ещё не готов'}</h2>`+hot.map(l=>`<div><b>${esc(l.name)}</b> в ${l.start} — ${until(l)}</div>`).join(''):'';
+ w.innerHTML=hot.length?`<h2>⚠ ${hot.length>1?'Уроки ещё не готовы':'Урок ещё не готов'}</h2>`+hot.map(l=>`<div><b>${flagOf(l)} ${esc(l.name)}</b> в ${l.start} — ${until(l)}</div>`).join(''):'';
  const mon=addD(day(today),-((day(today).getDay()+6)%7)+week*7),days=[...Array(7)].map((_,i)=>iso(addD(mon,i)));
  const wk=act.filter(l=>days.includes(lday(l)));
  const td=act.filter(l=>lday(l)===today);
@@ -176,14 +181,15 @@ function modal(html){$('#md').innerHTML=html;$('#ov').hidden=false}
 function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Date()),start:'18:00',end:'18:50',note:'',state:'active',shots:[]};open=id||'new';
  modal(`<h2>${id?esc(l.name):'Новый урок'}</h2>
  <label for="en">Ученик</label><input id="en" value="${esc(l.name)}">
+ <label for="eg">Флаг (язык ученика)</label><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${v} ${t}</option>`).join('')}</select>
  <div class="f3"><div><label for="ed">Дата</label><input type="date" id="ed" value="${l.date}"></div><div><label for="es">Начало</label><input type="time" id="es" value="${l.start}"></div><div><label for="ee">Конец</label><input type="time" id="ee" value="${l.end}"></div></div>
  <label for="et">Статус</label><select id="et"><option value="active">по расписанию</option><option value="moving">переносится (без напоминаний)</option><option value="moved">перенесён</option><option value="cancelled">отменён</option></select>
  <label class="found"><input type="checkbox" id="ep" ${l.trial?'checked':''}><span>пробный урок</span></label>
  <label for="eo">Заметка</label><textarea id="eo">${esc(l.note)}</textarea>
  ${id?`<label>Скрины с урока (можно вставить ⌘V)</label><div class="thumbs" id="th"></div><button class="btn ghost sm" id="es_add">+ скрин</button><input type="file" id="ef" accept="image/*" multiple hidden>`:''}
  <div class="sec" style="margin-top:16px">${id?'<button class="btn ghost" id="del">Убрать урок</button>':''}<span class="sp"></span><button class="btn ghost" id="cl">Закрыть</button><button class="btn" id="ok">Сохранить</button></div>`);
- $('#et').value=l.state;thumbs();$('#cl').onclick=close;
- $('#ok').onclick=async()=>{const f={name:$('#en').value,date:$('#ed').value,start:$('#es').value,end:$('#ee').value,note:$('#eo').value,state:$('#et').value,trial:$('#ep').checked};
+ $('#et').value=l.state;const was=l.name?flagOf(l):'';$('#eg').value=was;thumbs();$('#cl').onclick=close;
+ $('#ok').onclick=async()=>{const f={name:$('#en').value,date:$('#ed').value,start:$('#es').value,end:$('#ee').value,note:$('#eo').value,state:$('#et').value,trial:$('#ep').checked};if($('#eg').value!==was)f.flag=$('#eg').value;
   if(!f.name.trim()||!f.date||!f.start||!f.end)return toast('Заполни имя, дату и время');
   const moved=l.state==='moving'&&f.state==='moving'&&(f.date!==l.date||f.start!==l.start);if(moved)f.state='active';
   const n=S.lessons.length;await(id?patch(id,f):op({op:'add',lessons:[f]}));close();if(!id&&S.lessons.length===n)toast('Такой урок уже есть')};
@@ -244,11 +250,13 @@ function clean(f){const o={};for(const[k,v]of Object.entries(f||{})){
  else if((k==='start'||k==='end')&&/^\d\d:\d\d$/.test(v))o[k]=v;
  else if(k==='name'&&String(v).trim())o[k]=String(v).trim().slice(0,80);
  else if(k==='note')o[k]=String(v).slice(0,5000);
+ else if(k==='flag'&&/^(\p{Regional_Indicator}{2})?$/u.test(v))o[k]=v;
  else if(k==='state'&&['active','moving','moved','cancelled'].includes(v))o[k]=v}return o}
 function lesson(f){const l={id:uid(),lesson:false,homework:false,note:'',state:'active',...clean(f),shots:[],at:Date.now()};
  return['name','date','start','end'].every(k=>l[k])?l:null}
 function apply(o){const d=load(),find=(a=d.lessons)=>a.find(l=>l.id===o.id);
- if(o.op==='patch')Object.assign(find(),clean(o.fields),{at:Date.now()});
+ if(o.op==='patch'){const l=find(),f=clean(o.fields);Object.assign(l,f,{at:Date.now()});
+  if('flag'in f)for(const x of d.lessons)if(samePerson(x.name,l.name))Object.assign(x,{flag:f.flag,at:Date.now()})}
  else if(o.op==='add')for(const f of o.lessons){const l=lesson(f);if(!l)continue;
   const names=d.lessons.filter(x=>samePerson(x.name,l.name)).map(x=>x.name),n=a=>names.filter(x=>x===a).length;
   if(names.length)l.name=names.reduce((a,b)=>n(b)>n(a)?b:a);
@@ -435,6 +443,7 @@ function merge(a,b){
  for(const l of all.filter(r=>!r.dead).map(r=>r.l).sort((x,y)=>(y.at||0)-(x.at||0)||cmp(x.id,y.id))){
   const k=twin(lessons,l);if(!k){lessons.push(l);continue}
   for(const f of['lesson','homework','trial','renewed'])if(l[f])k[f]=true;
+  if('flag'in l&&!('flag'in k))k.flag=l.flag;
   k.shots=[...(k.shots||[]),...(l.shots||[]).filter(x=>!(k.shots||[]).includes(x))];
   if(l.note&&!(k.note||'').includes(l.note))k.note=((k.note||'')+'\n'+l.note).trim();
   k.at=l.at=Date.now();trash.push(l)}
