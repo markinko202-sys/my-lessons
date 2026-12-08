@@ -52,6 +52,7 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
 .left.hw,.hd em.hw{background:#E4D6FA;color:#5B3A9E;border-color:#B397E8;box-shadow:0 4px 0 #D3C2F2}.hd em.hw{box-shadow:none}
 .chk.hw,.chk.hw:hover{border:2px solid #9B72DC;background:#E4D6FA;color:#46278A}.chk.hw small{color:#5B3A9E}
 .marks button.hw{background:#7E57C2;border-color:#7E57C2;color:#fff}
+.past{opacity:.45;filter:saturate(.6);transition:opacity .2s}.past:hover{opacity:.85}
 .card:has(#every){display:none!important}
 </style><meta name="robots" content="noindex"></head><body><div class="wrap">
 <header><span class="pic" data-p="cat"></span><div><h1>Мои уроки</h1><p id="date"></p></div><span class="sp"></span><button class="btn" id="add">+ Урок</button></header>
@@ -159,6 +160,8 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
 const plural=new Intl.PluralRules('ru-RU');
 // что осталось за день: сначала уроки, а когда все уроки созданы — домашки
 function rest(a){const u=a.filter(l=>!l.lesson).length;return u?[u,false]:[a.filter(l=>!done(l)).length,true]}
+// прошедший день, где всё сделано, приглушаем
+const over=(d,ls,today)=>d<today&&ls.every(l=>l.state!=='active'||done(l));
 function left(ls){const a=ls.filter(l=>l.state==='active'),[n,hw]=rest(a);
  if(!a.length)return'';if(!n)return'<span class="left ok">✓ всё готово</span>';
  const f=hw?['домашку','домашки','домашек']:['урок','урока','уроков'];
@@ -174,7 +177,7 @@ function calendarView(days,all,today){
  const from=wl.length?Math.floor(Math.min(...wl.map(l=>span(l)[0]))/60):10,to=wl.length?Math.ceil(Math.max(...wl.map(l=>span(l)[1]))/60):22;
  const height=(to-from)*HH;
  const head=days.map(d=>{const a=wl.filter(l=>lday(l)===d&&l.state==='active'),[n,hw]=rest(a);
-  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em class="${hw?'hw':''}">сделать ${n}${hw?' дз':''}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
+  return`<div class="hd ${d===today?'today':over(d,a,today)&&a.length?'past':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em class="${hw?'hw':''}">сделать ${n}${hw?' дз':''}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
  const hours=Array.from({length:to-from},(_,i)=>`<span style="top:${i*HH}px">${String((from+i)%24).padStart(2,'0')}:00</span>`).join('');
  const cols=days.map(d=>{const ls=wl.filter(l=>lday(l)===d).sort((a,b)=>span(a)[0]-span(b)[0]);
   // пересекающиеся по времени делят ширину колонки
@@ -184,7 +187,7 @@ function calendarView(days,all,today){
    const mark=(k,t)=>`<button class="${k==='homework'&&l.lesson&&!l.homework?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
    const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
    return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${flagPic(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
-  return`<div class="col ${d===today?'today':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
+  return`<div class="col ${d===today?'today':over(d,ls,today)?'past':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
  return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
 
 function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=all.filter(l=>l.state==='active');
@@ -202,7 +205,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  document.body.classList.toggle('cal',view==='cal');
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
  const box=document.querySelector('.cal-box'),scroll=box?box.scrollLeft:0;
- $('#week').innerHTML=view==='cal'?calendarView(days,all,today):days.map(d=>{const ls=all.filter(l=>lday(l)===d);if(!ls.length)return'';return`<div class="day ${d===today?'today':''}">${fmt(day(d),{weekday:'long',day:'numeric',month:'long'})}${d===today?' <i>сегодня</i>':''}${left(ls)}</div>`+ls.map(l=>card(l)).join('')}).join('')||'<p>На этой неделе уроков нет. Кинь скрин календаря справа.</p>';
+ $('#week').innerHTML=view==='cal'?calendarView(days,all,today):days.map(d=>{const ls=all.filter(l=>lday(l)===d);if(!ls.length)return'';return`<div class="${over(d,ls,today)?'past':''}"><div class="day ${d===today?'today':''}">${fmt(day(d),{weekday:'long',day:'numeric',month:'long'})}${d===today?' <i>сегодня</i>':''}${left(ls)}</div>`+ls.map(l=>card(l)).join('')+'</div>'}).join('')||'<p>На этой неделе уроков нет. Кинь скрин календаря справа.</p>';
  if(view==='cal')document.querySelector('.cal-box').scrollLeft=scroll;
  $('#notes').innerHTML=S.notes.map(n=>`<div class="note">${esc(n.text)}<small>${fmt(new Date(n.at),{day:'numeric',month:'short'})}</small><button data-note="${esc(n.id)}" aria-label="Убрать заметку">✕</button></div>`).join('');
  $('#every').value=S.settings.every||2;
