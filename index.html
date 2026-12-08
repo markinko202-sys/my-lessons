@@ -38,7 +38,7 @@ input,textarea,select{font:700 1rem Nunito,system-ui,sans-serif;color:var(--ink)
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;z-index:30;display:flex;gap:12px;align-items:center;max-width:92vw}#toast button{border:0;background:#fff;border-radius:99px;padding:3px 12px}
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
 @media(max-width:620px){.les{grid-template-columns:44px 1fr 36px}.les .pic.av{width:44px;height:44px}.chk{grid-row:2;min-width:0;justify-content:center}.chk.c1{grid-column:1/3}.chk.c2,.next{grid-row:2;grid-column:2/4;justify-self:end}.next{gap:6px}.steps{min-width:0}.more{grid-column:3;grid-row:1}.stats{grid-template-columns:1fr}.f3{grid-template-columns:1fr}}
-#drop,.card:has(#every),.thumbs,.thumbs+button,label:has(+.thumbs){display:none!important}
+.card:has(#every){display:none!important}
 </style><meta name="robots" content="noindex"></head><body><div class="wrap">
 <header><span class="pic" data-p="cat"></span><div><h1>Мои уроки</h1><p id="date"></p></div><span class="sp"></span><button class="btn" id="add">+ Урок</button></header>
 <div class="stats" id="stats"></div>
@@ -194,13 +194,14 @@ function apply(o){const d=load(),find=(a=d.lessons)=>a.find(l=>l.id===o.id);
   const old=twin(d.lessons,l);if(!old)d.lessons.push(l);else if(old.state==='moved')old.state='active'}
  else if(o.op==='delete'){const l=find();d.lessons=d.lessons.filter(x=>x!==l);d.trash.push(l)}
  else if(o.op==='restore'){const l=find(d.trash);d.trash=d.trash.filter(x=>x!==l);d.lessons.push(l)}
+ else if(o.op==='moved')d.lessons.forEach(l=>{if(o.ids.includes(l.id))l.state='moved'});
+ else if(o.op==='unshot'){const l=find();l.shots=l.shots.filter(s=>s!==o.shot)}
  else if(o.op==='note_add')d.notes.unshift({id:uid(),text:String(o.text).slice(0,5000),at:new Date().toISOString()});
  else if(o.op==='note_del')d.notes=d.notes.filter(n=>n.id!==o.id);
  return save(d)}
 
 op=async o=>{S=apply(o);draw()};
 pull=async()=>{S=load();draw()};
-calendar=attach=async()=>toast('Скрины читает только версия на Mac');
 
 document.querySelector('aside').insertAdjacentHTML('beforeend',`<div class="card pad"><h2>Копия</h2><p style="margin:8px 0">Уроки хранятся только в этом браузере.</p>
  <button class="btn sm" id="imp">Загрузить из файла</button> <button class="btn ghost sm" id="exp">Скачать копию</button><input type="file" id="impf" accept=".json,application/json" hidden></div>`);
@@ -213,5 +214,138 @@ $('#impf').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
   if(load().lessons.length&&!confirm('Заменить уроки в этом браузере уроками из файла?'))return;
   S=save(d);draw();toast('Загружено уроков: '+d.lessons.length)}catch(err){toast('Это не файл с уроками')}};
 $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(load())],{type:'application/json'}));a.download='moi-uroki.json';a.click();URL.revokeObjectURL(a.href)};
+// Скрины в онлайн-версии: читаются прямо в браузере (Tesseract), никуда не отправляются.
+// Разбор календаря тот же, что в server.py.
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let reader=null,progress=0;
+function engine(){return reader||(reader=(async()=>{
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src=TESS;s.onload=ok;s.onerror=()=>no(Error('нет интернета'));document.head.append(s)});
+ const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')progress=m.progress}});
+ await w.setParameters({tessedit_pageseg_mode:'11'});return w})().catch(e=>{reader=null;throw e}))}
+
+function canvasOf(img,sx,sy,sw,sh,k){const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+ const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+const median=a=>a.sort((x,y)=>x-y)[a.length>>1];
+
+// Карточки уроков в календаре — ровные пастельные прямоугольники (голубые, розовые, бирюзовые)
+function findCards(img){
+ const W=img.width,H=img.height,s=2,w=Math.floor(W/s),h=Math.floor(H/s),d=canvasOf(img,0,0,W,H,1).getContext('2d').getImageData(0,0,W,H).data;
+ const mask=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=(y*s*W+x*s)*4,lo=Math.min(d[p],d[p+1],d[p+2]),hi=Math.max(d[p],d[p+1],d[p+2]);mask[y*w+x]=lo>=195&&hi-lo>=14?1:0}
+ const cards=[],stack=[];
+ for(let start=0;start<w*h;start++){if(mask[start]!==1)continue;
+  let x0=w,x1=0,y0=h,y1=0,n=0;stack.push(start);mask[start]=2;
+  while(stack.length){const q=stack.pop(),x=q%w,y=(q-x)/w;n++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+   for(const r of[x>0&&q-1,x<w-1&&q+1,y>0&&q-w,y<h-1&&q+w])if(r!==false&&mask[r]===1){mask[r]=2;stack.push(r)}}
+  const bw=x1-x0+1,bh=y1-y0+1;
+  if(bw<w*.04||bw>w*.3||bh<h*.012||n<bw*bh*.45)continue;  // часть карточки бывает закрыта кнопкой «?»
+  const p=((y1-1)*s*W+(x0+2)*s)*4;
+  cards.push({x:x0*s/W,y:y0*s/H,w:bw*s/W,h:bh*s/H,bg:[d[p],d[p+1],d[p+2]]})}
+ return cards}
+
+// Надписи на картинке (заголовки дней, часы) и текст каждой карточки. Координаты в долях картинки
+async function readImage(file,say){
+ const img=await createImageBitmap(file),W=img.width,H=img.height,w=await engine(),cards=findCards(img),items=[];
+ const total=cards.length+4;let done=0;
+ // мелкий текст теряется, поэтому всю картинку читаем увеличенными четвертями внахлёст
+ await w.setParameters({tessedit_pageseg_mode:'11'});
+ const part=.56,k=Math.min(3,Math.max(1.5,5200/W));
+ for(const fx of[0,1-part])for(const fy of[0,1-part]){say(done++,total);
+  const sx=Math.round(W*fx),sy=Math.round(H*fy),{data}=await w.recognize(canvasOf(img,sx,sy,Math.round(W*part),Math.round(H*part),k));
+  for(const o of data.lines){const b=o.bbox;if(o.text.trim())items.push({t:o.text.trim(),x:(sx+b.x0/k)/W,y:(sy+b.y0/k)/H,w:(b.x1-b.x0)/k/W,h:(b.y1-b.y0)/k/H})}}
+ await w.setParameters({tessedit_pageseg_mode:'6'});
+ for(const c of cards){say(done++,total);
+  const cw=c.w*W,ch=c.h*H,zoom=Math.min(6,Math.max(1.5,260/ch));
+  const{data}=await w.recognize(canvasOf(img,c.x*W+3,c.y*H+3,cw*.86,ch-6,zoom));
+  c.lines=data.text.split('\n').map(t=>t.trim()).filter(Boolean)}
+ return{items,cards}}
+
+// ---------- разбор календаря ----------
+const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+const RANGE=/(\d{1,2})[:.•·](\d{2})\s*[-–—_~]\s*(\d{1,2})[:.•·](\d{2})/;
+const two=n=>String(+n).padStart(2,'0');
+const trialColor=([r,g,b])=>g-r>12&&b-r>8&&g>=b;
+function dayColumns(items,today){
+ const heads=[];
+ for(const i of items){const m=i.t.match(/^\W*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?\s*(\d{1,2})\W*$/i);if(!m)continue;
+  const wd=DAYS.indexOf(m[1].toLowerCase()),near=[];
+  for(let k=-60;k<=60;k++){const x=addD(today,k);if(x.getDate()===+m[2]&&(x.getDay()+6)%7===wd)near.push([Math.abs(k),iso(x)])}
+  if(near.length)heads.push({cx:i.x+i.w/2,date:near.sort((a,b)=>a[0]-b[0])[0][1],bottom:i.y+i.h})}
+ heads.sort((a,b)=>a.cx-b.cx);
+ // прочитаны не все заголовки: шаг колонки берём с учётом пропущенных дней
+ const gaps=heads.slice(1).map((h,i)=>(h.cx-heads[i].cx)/Math.max(1,Math.round((day(h.date)-day(heads[i].date))/864e5)));
+ const colw=gaps.length?median(gaps):.11,all=[];
+ if(heads.length){const base=heads[0];
+  for(let k=-6;k<=6;k++){const date=iso(addD(day(base.date),k)),cx=base.cx+k*colw,h=heads.find(x=>x.date===date),wk=d=>iso(addD(day(d),-((day(d).getDay()+6)%7)));
+   if(h)all.push(h);else if(wk(date)===wk(base.date)&&cx>0&&cx<1)all.push({cx,date,bottom:base.bottom,guess:true})}}
+ return{heads:all,colw}}
+const columnOf=(c,heads,colw)=>{const mid=c.x+c.w/2,h=heads.reduce((a,b)=>Math.abs(b.cx-mid)<Math.abs(a.cx-mid)?b:a);return Math.abs(h.cx-mid)<colw*.6?h:null};
+function parseCalendar({items,cards},today){
+ const{heads,colw}=dayColumns(items,today),out=[];
+ if(!heads.length)return out;
+ for(const c of cards){const i=c.lines.findIndex(t=>RANGE.test(t)),h=columnOf(c,heads,colw);if(i<0||!h)continue;
+  const m=c.lines[i].match(RANGE),name=(c.lines[i+1]||'').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu,'').replace(/\s+(?:o|O|Po|po|e|Q)$/,'');
+  if(!name||+m[1]>23||+m[3]>23||+m[2]>59||+m[4]>59)continue;
+  out.push({date:h.date,start:two(m[1])+':'+m[2],end:two(m[3])+':'+m[4],name,trial:trialColor(c.bg)})}
+ return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
+function hourScale(items,left){
+ const marks=[];
+ for(const i of items){const m=i.t.match(/^\s*(\d{1,2})[:.•·]00(?!\d)/);if(m&&i.x<left&&+m[1]<24)marks.push([+m[1],i.y])}
+ const steps=[];for(const a of marks)for(const b of marks)if(b[0]>a[0])steps.push((b[1]-a[1])/(b[0]-a[0]));
+ if(!steps.length)return null;const step=median(steps);if(step<=0)return null;
+ return{zero:median(marks.map(([h,y])=>y-h*step)),step}}
+// где на картинке начинается каждый час: по карточкам с прочитанным временем, иначе по подписям слева
+function timeScale(items,cards,left){
+ const marks=[];for(const c of cards){const m=c.lines.map(t=>t.match(RANGE)).find(Boolean);if(m&&+m[1]<24&&+m[2]<60)marks.push([+m[1]+m[2]/60,c.y])}
+ const steps=[];for(const a of marks)for(const b of marks)if(b[0]-a[0]>=1)steps.push((b[1]-a[1])/(b[0]-a[0]));
+ if(steps.length){const step=median(steps);if(step>0)return{zero:median(marks.map(([t,y])=>y-t*step)),step}}
+ const s=hourScale(items,left);return s&&{zero:s.zero-s.step*.12,step:s.step}}
+function goneLessons(d,{items,cards},now){
+ const{heads,colw}=dayColumns(items,now),scale=heads.length&&timeScale(items,cards,heads[0].cx-colw/2);
+ if(!scale)return[];
+ const{zero,step}=scale,out=[];
+ for(const l of d.lessons){const h=heads.find(x=>x.date===l.date);
+  if(!h||!['active','moving'].includes(l.state)||new Date(l.date+'T'+l.start)<=now)continue;
+  const[hh,mm]=l.start.split(':').map(Number),y=zero+step*(hh+mm/60);
+  if(y<h.bottom-step*.15||y+step*.8>1)continue;  // это время на скрине не видно
+  // на этом месте есть карточка: урок на месте
+  if(!cards.some(c=>columnOf(c,heads,colw)===h&&c.y<y+step*.4&&c.y+c.h>y+step*.4))out.push({id:l.id,name:l.name,date:l.date,start:l.start,end:l.end})}
+ return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
+function known(d,name){const names=d.lessons.filter(x=>samePerson(x.name,name)).map(x=>x.name),n=a=>names.filter(x=>x===a).length;
+ return names.length?names.reduce((a,b)=>n(b)>n(a)?b:a):name}
+function markExisting(d,found){const out=[];
+ for(let f of found){f={...f,name:known(d,f.name)};if(twin(out,f))continue;
+  const old=twin(d.lessons,f),back=!!old&&old.state==='moved';out.push({...f,have:!!old&&!back,back})}
+ return out}
+
+// ---------- прикреплённые скрины (IndexedDB) ----------
+function box(mode,run){return new Promise((ok,no)=>{const r=indexedDB.open('mylessons',1);
+ r.onupgradeneeded=()=>r.result.createObjectStore('shots');r.onerror=()=>no(Error('браузер не даёт сохранить картинку'));
+ r.onsuccess=()=>{const db=r.result,t=db.transaction('shots',mode),q=run(t.objectStore('shots'));t.oncomplete=()=>{db.close();ok(q.result)};t.onerror=()=>{db.close();no(Error('не хватило места в браузере'))}}})}
+async function addShot(lessonId,file){
+ const img=await createImageBitmap(file),k=Math.min(1,1800/img.width),c=canvasOf(img,0,0,img.width,img.height,k);
+ const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)),id=uid();
+ await box('readwrite',s=>s.put(blob,id));
+ const d=load(),l=d.lessons.find(x=>x.id===lessonId);l.shots.push(id);return save(d)}
+
+post=async(url,file)=>{try{
+ if(url==='/api/parse'){
+  const say=(i,n)=>toast(`Читаю скрин… часть ${i+1} из ${n}`);
+  if(!reader)toast('Первый раз загружаю чтение скринов, подожди…');
+  const items=await readImage(file,say),d=load(),now=new Date(),found=markExisting(d,parseCalendar(items,day(iso(now))));
+  return{found,gone:found.length?goneLessons(d,items,now):[]}}
+ if(url.startsWith('/api/shot'))return await addShot(decodeURIComponent(url.split('lesson=')[1]),file);
+ return{}}catch(e){toast('Не получилось прочитать: '+e.message);throw e}};
+
+thumbs=async()=>{const l=S.lessons.find(x=>x.id===open),th=$('#th');if(!l||!th)return;
+ const figs=await Promise.all(l.shots.map(async s=>{const b=await box('readonly',x=>x.get(s)).catch(()=>null);if(!b)return'';const u=URL.createObjectURL(b);
+  return`<figure><a href="${u}" target="_blank"><img src="${u}" alt="скрин"></a><button data-un="${esc(s)}" aria-label="Открепить">✕</button></figure>`}));
+ th.innerHTML=figs.join('')};
+
+// кнопка для телефона, где нет ⌘V
+$('#drop').insertAdjacentHTML('beforeend','<div style="margin-top:8px"><button class="btn sm" id="clip">Вставить из буфера</button></div>');
+$('#clip').onclick=async e=>{e.stopPropagation();try{
+  for(const item of await navigator.clipboard.read()){const type=item.types.find(t=>t.startsWith('image/'));if(type)return calendar(await item.getType(type))}
+  toast('В буфере нет картинки')}catch(err){toast('Браузер не дал прочитать буфер. Нажми ⌘V или выбери файл.')}};
 pull();setInterval(pull,20000);
 </script></body></html>
