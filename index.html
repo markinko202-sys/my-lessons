@@ -49,6 +49,9 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
 @media(max-width:620px){.les{grid-template-columns:44px 1fr 36px}.les .pic.av{width:44px;height:44px}.chk{grid-row:2;min-width:0;justify-content:center}.chk.c1{grid-column:1/3}.chk.c2,.next{grid-row:2;grid-column:2/4;justify-self:end}.next{gap:6px}.steps{min-width:0}.more{grid-column:3;grid-row:1}.stats{grid-template-columns:1fr}.f3{grid-template-columns:1fr}}
 .les .pic.av{position:relative}.fl{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:1.25rem;line-height:1;filter:drop-shadow(0 1px 1px #0004)}
+.left.hw,.hd em.hw{background:#E4D6FA;color:#5B3A9E;border-color:#B397E8;box-shadow:0 4px 0 #D3C2F2}.hd em.hw{box-shadow:none}
+.chk.hw,.chk.hw:hover{border:2px solid #9B72DC;background:#E4D6FA;color:#46278A}.chk.hw small{color:#5B3A9E}
+.marks button.hw{background:#7E57C2;border-color:#7E57C2;color:#fff}
 .card:has(#every){display:none!important}
 </style><meta name="robots" content="noindex"></head><body><div class="wrap">
 <header><span class="pic" data-p="cat"></span><div><h1>Мои уроки</h1><p id="date"></p></div><span class="sp"></span><button class="btn" id="add">+ Урок</button></header>
@@ -113,7 +116,7 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
  const night=lday(l)!==l.date;
  const when=(withDate?fmt(day(lday(l)),{weekday:'short',day:'numeric',month:'short'})+' · ':'')+l.start+'–'+l.end+(night?' <span class="tag">ночью</span>':'');
  const tag={moved:'<span class="tag red">перенесён</span>',moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>'}[st]||'';
- const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':''}" data-chk="${k}" aria-pressed="${l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?'создано':'отметить'}</small></span></button>`;
+ const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':k==='homework'&&l.lesson?'hw':''}" data-chk="${k}" aria-pressed="${l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?'создано':'отметить'}</small></span></button>`;
  const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?chk('homework','','Домашка','hw'):''}</div>`;
  return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}${flagOf(l)?`<i class="fl" aria-hidden="true">${flagOf(l)}</i>`:''}</span>
  <button class="who" data-open><b>${esc(l.name)}${flagOf(l)?' '+flagOf(l):''}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
@@ -126,7 +129,7 @@ function rest(a){const u=a.filter(l=>!l.lesson).length;return u?[u,false]:[a.fil
 function left(ls){const a=ls.filter(l=>l.state==='active'),[n,hw]=rest(a);
  if(!a.length)return'';if(!n)return'<span class="left ok">✓ всё готово</span>';
  const f=hw?['домашку','домашки','домашек']:['урок','урока','уроков'];
- return`<span class="left">сделать <b>${n}</b> ${f[{one:0,few:1}[plural.select(n)]??2]}</span>`}
+ return`<span class="left${hw?' hw':''}">сделать <b>${n}</b> ${f[{one:0,few:1}[plural.select(n)]??2]}</span>`}
 
 let view='list';try{view=localStorage.getItem('view')==='cal'?'cal':'list'}catch(e){}
 const HH=88;// высота часа в календаре, px
@@ -138,14 +141,14 @@ function calendarView(days,all,today){
  const from=wl.length?Math.floor(Math.min(...wl.map(l=>span(l)[0]))/60):10,to=wl.length?Math.ceil(Math.max(...wl.map(l=>span(l)[1]))/60):22;
  const height=(to-from)*HH;
  const head=days.map(d=>{const a=wl.filter(l=>lday(l)===d&&l.state==='active'),[n,hw]=rest(a);
-  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em>сделать ${n}${hw?' дз':''}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
+  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em class="${hw?'hw':''}">сделать ${n}${hw?' дз':''}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
  const hours=Array.from({length:to-from},(_,i)=>`<span style="top:${i*HH}px">${String((from+i)%24).padStart(2,'0')}:00</span>`).join('');
  const cols=days.map(d=>{const ls=wl.filter(l=>lday(l)===d).sort((a,b)=>span(a)[0]-span(b)[0]);
   // пересекающиеся по времени делят ширину колонки
   const groups=[];let end=-1;for(const l of ls){const[a,b]=span(l);if(a>=end)groups.push([]);groups[groups.length-1].push(l);end=Math.max(end,b)}
   const ev=groups.flatMap(g=>g.map((l,i)=>{const[a,b]=span(l),st=status(l),off=l.state!=='active';
    const cls=near(l)||(off?'off':['done','late','due'].includes(st)?st:l.trial?'trial':'');
-   const mark=(k,t)=>`<button data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
+   const mark=(k,t)=>`<button class="${k==='homework'&&l.lesson&&!l.homework?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
    const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
    return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${flagOf(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
   return`<div class="col ${d===today?'today':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
