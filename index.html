@@ -48,7 +48,7 @@ body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1f
 .les.soon,.ev.soon{background:#FFD9AE;border-color:#F08A24;box-shadow:0 5px 0 #F7BE80;opacity:1}.les.urgent,.ev.urgent{background:#FFC4C4;border-color:#D8343F;box-shadow:0 5px 0 #EE9A9A;opacity:1}.ev.soon,.ev.urgent{box-shadow:none}.les.soon .who>span,.les.urgent .who>span{color:var(--ink)}
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
 @media(max-width:620px){.les{grid-template-columns:44px 1fr 36px}.les .pic.av{width:44px;height:44px}.chk{grid-row:2;min-width:0;justify-content:center}.chk.c1{grid-column:1/3}.chk.c2,.next{grid-row:2;grid-column:2/4;justify-self:end}.next{gap:6px}.steps{min-width:0}.more{grid-column:3;grid-row:1}.stats{grid-template-columns:1fr}.f3{grid-template-columns:1fr}}
-.les .pic.av{position:relative}.fl{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:1.25rem;line-height:1;filter:drop-shadow(0 1px 1px #0004)}
+.flag{display:inline-block;width:1.5em;height:1em;border-radius:3px;box-shadow:0 0 0 1.5px var(--ink);vertical-align:-.12em;overflow:hidden;margin:0 2px}
 .left.hw,.hd em.hw{background:#E4D6FA;color:#5B3A9E;border-color:#B397E8;box-shadow:0 4px 0 #D3C2F2}.hd em.hw{box-shadow:none}
 .chk.hw,.chk.hw:hover{border:2px solid #9B72DC;background:#E4D6FA;color:#46278A}.chk.hw small{color:#5B3A9E}
 .marks button.hw{background:#7E57C2;border-color:#7E57C2;color:#fff}
@@ -104,6 +104,39 @@ function until(l){const m=Math.ceil((times(l)[0]-Date.now())/6e4);if(m<=0)return
 const FLAGS=[['','без флага'],['🇬🇧','английский'],['🇺🇸','США'],['🇮🇪','Ирландия'],['🇵🇱','польский'],['🇫🇷','французский'],['🇩🇪','немецкий'],['🇪🇸','испанский'],['🇦🇷','Аргентина'],['🇲🇽','Мексика'],['🇮🇹','итальянский'],['🇧🇷','португальский'],['🇬🇷','греческий'],['🇨🇾','Кипр'],['🇹🇷','турецкий'],['🇨🇳','китайский'],['🇰🇷','корейский'],['🇯🇵','японский'],['🇮🇳','Индия'],['🇲🇾','Малайзия'],['🇦🇪','ОАЭ'],['🇸🇦','Саудовская Аравия'],['🇮🇶','Ирак'],['🇮🇷','персидский'],['🇪🇬','Египет'],['🇱🇧','Ливан'],['🇯🇴','Иордания'],['🇸🇾','Сирия']];
 const plain=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const flagOf=l=>l.flag??S.lessons.find(x=>x.flag!==undefined&&plain(x.name)===plain(l.name))?.flag??'';
+// флаги нарисованы здесь же, эмодзи хранится только как код страны
+const FLAG_ART=(()=>{
+ const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`,C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,D=(d,c,x='')=>`<path d="${d}" fill="${c}" ${x}/>`;
+ const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+ const H=(...c)=>c.map((v,i)=>R(0,i*20/c.length,30,20/c.length+.1,v)).join(''),V=(...c)=>c.map((v,i)=>R(i*30/c.length,0,30/c.length+.1,20,v)).join('');
+ const S=(x,y,r,c)=>D('M'+[...Array(10)].map((_,i)=>{const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.42:r;return(x+q*Math.cos(a)).toFixed(2)+' '+(y+q*Math.sin(a)).toFixed(2)}).join('L')+'Z',c);
+ const stripes=(n,a,b)=>H(...[...Array(n)].map((_,i)=>i%2?b:a));
+ const tri=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})">${[-1.5,0,1.5].map(d=>R(-2.4,d-.5,4.8,.95,'#222')).join('')}</g>`;
+ return{
+ GB:R(0,0,30,20,'#012169')+L('M0 0L30 20M30 0L0 20','#fff',4)+L('M0 0L30 20M30 0L0 20','#C8102E',1.6)+R(12,0,6,20,'#fff')+R(0,7,30,6,'#fff')+R(13.2,0,3.6,20,'#C8102E')+R(0,8.2,30,3.6,'#C8102E'),
+ US:stripes(13,'#B22234','#fff')+R(0,0,14,10.8,'#3C3B6E')+[2,5,8].flatMap(y=>[2,5.3,8.6,11.9].map(x=>C(x,y+.4,.75,'#fff'))).join(''),
+ IE:V('#169B62','#fff','#FF883E'),PL:H('#fff','#DC143C'),FR:V('#0055A4','#fff','#EF4135'),DE:H('#222','#DD0000','#FFCE00'),IT:V('#009246','#fff','#CE2B37'),
+ ES:H('#AA151B','#AA151B')+R(0,5,30,10,'#F1BF00')+R(7,7.5,4,5,'#AA151B'),
+ AR:H('#74ACDF','#fff','#74ACDF')+C(15,10,2.4,'#F6B40E'),
+ MX:V('#006847','#fff','#CE1126')+C(15,10,2.5,'#8C5A2B'),
+ BR:R(0,0,30,20,'#009C3B')+D('M15 2L28 10L15 18L2 10Z','#FFDF00')+C(15,10,4.6,'#002776')+L('M10.8 9Q15 8 19.2 11','#fff',1),
+ GR:stripes(9,'#0D5EAF','#fff')+R(0,0,11.1,11.1,'#0D5EAF')+R(4.4,0,2.3,11.1,'#fff')+R(0,4.4,11.1,2.3,'#fff'),
+ CY:R(0,0,30,20,'#fff')+D('M7 9Q11 6 16 7L24 4L21 9Q18 13 12 12Q8 12 7 9Z','#D57800')+L('M10 14Q13 17 14.5 16M20 14Q17 17 15.5 16','#4E8A3E',1.4),
+ TR:R(0,0,30,20,'#E30A17')+C(11,10,5,'#fff')+C(12.5,10,4,'#E30A17')+S(18.5,10,2.8,'#fff'),
+ CN:R(0,0,30,20,'#DE2910')+S(6,6,3.8,'#FFDE00')+[[11,2.5],[13,4.7],[13,7.7],[11,10]].map(([x,y])=>S(x,y,1.3,'#FFDE00')).join(''),
+ KR:R(0,0,30,20,'#fff')+`<g transform="rotate(33 15 10)">${D('M10 10a5 5 0 0 1 10 0Z','#CD2E3A')+D('M10 10a5 5 0 0 0 10 0Z','#0047A0')+C(12.5,10,2.5,'#CD2E3A')+C(17.5,10,2.5,'#0047A0')}</g>`+tri(6,5,-56)+tri(24,5,56)+tri(6,15,56)+tri(24,15,-56),
+ JP:R(0,0,30,20,'#fff')+C(15,10,6,'#BC002D'),
+ IN:H('#FF9933','#fff','#138808')+`<circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".8"/>`+C(15,10,.7,'#000080'),
+ MY:stripes(14,'#CC0001','#fff')+R(0,0,15,11.4,'#010066')+C(5.8,5.7,3.8,'#FC0')+C(7.2,5.7,3.2,'#010066')+S(10.5,5.7,2.8,'#FC0'),
+ AE:H('#00732F','#fff','#222')+R(0,0,8,20,'#F00'),
+ SA:R(0,0,30,20,'#006C35')+L('M6 8q2-4 3 0t3-1q2-3 3 1t3-1q2-3 3 0t3-1','#fff',1.3)+L('M7 14H22M20 12.6v2.8','#fff',1.2),
+ IQ:H('#CE1126','#fff','#222')+L('M8 11q1.5-3 2.5 0h3q1-4 2 0t3-1q1.5-2 3 1','#007A3D',1.3),
+ IR:H('#239F40','#fff','#DA0000')+L('M15 8v4.4M13.4 8.6q-1.6 2.6 1 3.8M16.6 8.6q1.6 2.6-1 3.8','#DA0000',.9),
+ EG:H('#CE1126','#fff','#222')+D('M12.5 8.5L15 9.5L17.5 8.5L16.6 12H13.4Z','#C09300'),
+ LB:H('#ED1C24','#ED1C24','#ED1C24','#ED1C24')+R(0,5,30,10,'#fff')+D('M15 5.5L18 9H16.5L19.5 12.5H16V14.5H14V12.5H10.5L13.5 9H12Z','#00A651'),
+ JO:H('#222','#fff','#007A3D')+D('M0 0L14 10L0 20Z','#CE1126')+S(5,10,2,'#fff'),
+ SY:H('#007A3D','#fff','#222')+[8,15,22].map(x=>S(x,10,2.6,'#CE1126')).join('')}})();
+const flagPic=l=>{const e=flagOf(l),k=[...e].map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join('');return FLAG_ART[k]?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${(FLAGS.find(f=>f[0]===e)||['',k])[1]}">${FLAG_ART[k]}</svg>`:''};
 const sorted=a=>[...a].sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
 
 function toast(msg,label,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,6000)}
@@ -118,8 +151,8 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
  const tag={moved:'<span class="tag red">перенесён</span>',moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>'}[st]||'';
  const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':k==='homework'&&l.lesson?'hw':''}" data-chk="${k}" aria-pressed="${l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?'создано':'отметить'}</small></span></button>`;
  const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?chk('homework','','Домашка','hw'):''}</div>`;
- return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}${flagOf(l)?`<i class="fl" aria-hidden="true">${flagOf(l)}</i>`:''}</span>
- <button class="who" data-open><b>${esc(l.name)}${flagOf(l)?' '+flagOf(l):''}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
+ return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}</span>
+ <button class="who" data-open><b>${esc(l.name)} ${flagPic(l)}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
  ${off?'<span></span><span></span>':chk('lesson','c1','Урок','book')+(l.trial?steps:chk('homework','c2','Домашка','hw'))}
  <button class="more" data-open aria-label="Заметка, скрины, перенос">✎</button></div>`}
 
@@ -150,7 +183,7 @@ function calendarView(days,all,today){
    const cls=near(l)||(off?'off':['done','late','due'].includes(st)?st:l.trial?'trial':'');
    const mark=(k,t)=>`<button class="${k==='homework'&&l.lesson&&!l.homework?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
    const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
-   return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${flagOf(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
+   return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${flagPic(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
   return`<div class="col ${d===today?'today':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
  return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
 
@@ -158,7 +191,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  $('#date').textContent=fmt(day(today),{weekday:'long',day:'numeric',month:'long'});
  const todo=act.filter(l=>['due','late'].includes(status(l)));
  const hot=act.filter(near),w=$('#warn');w.hidden=!hot.length;w.className=hot.some(l=>near(l)==='urgent')?'urgent':'';
- w.innerHTML=hot.length?`<h2>⚠ ${hot.length>1?'Уроки ещё не готовы':'Урок ещё не готов'}</h2>`+hot.map(l=>`<div><b>${flagOf(l)} ${esc(l.name)}</b> в ${l.start} — ${until(l)}</div>`).join(''):'';
+ w.innerHTML=hot.length?`<h2>⚠ ${hot.length>1?'Уроки ещё не готовы':'Урок ещё не готов'}</h2>`+hot.map(l=>`<div><b>${flagPic(l)} ${esc(l.name)}</b> в ${l.start} — ${until(l)}</div>`).join(''):'';
  const mon=addD(day(today),-((day(today).getDay()+6)%7)+week*7),days=[...Array(7)].map((_,i)=>iso(addD(mon,i)));
  const wk=act.filter(l=>days.includes(lday(l)));
  const td=act.filter(l=>lday(l)===today);
@@ -184,7 +217,7 @@ function modal(html){$('#md').innerHTML=html;$('#ov').hidden=false}
 function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Date()),start:'18:00',end:'18:50',note:'',state:'active',shots:[]};open=id||'new';
  modal(`<h2>${id?esc(l.name):'Новый урок'}</h2>
  <label for="en">Ученик</label><input id="en" value="${esc(l.name)}">
- <label for="eg">Флаг (язык ученика)</label><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${v} ${t}</option>`).join('')}</select>
+ <label for="eg">Флаг (язык ученика)</label><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
  <div class="f3"><div><label for="ed">Дата</label><input type="date" id="ed" value="${l.date}"></div><div><label for="es">Начало</label><input type="time" id="es" value="${l.start}"></div><div><label for="ee">Конец</label><input type="time" id="ee" value="${l.end}"></div></div>
  <label for="et">Статус</label><select id="et"><option value="active">по расписанию</option><option value="moving">переносится (без напоминаний)</option><option value="moved">перенесён</option><option value="cancelled">отменён</option></select>
  <label class="found"><input type="checkbox" id="ep" ${l.trial?'checked':''}><span>пробный урок</span></label>
