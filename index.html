@@ -36,6 +36,14 @@ input,textarea,select{font:700 1rem Nunito,system-ui,sans-serif;color:var(--ink)
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.thumbs figure{margin:0;position:relative}.thumbs img{width:110px;height:80px;object-fit:cover;border-radius:12px;border:2px solid var(--line);display:block}.thumbs button{position:absolute;top:3px;right:3px;border:0;border-radius:50%;width:24px;height:24px;background:#fff}
 .found{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink);font-size:.95rem;margin:0}.found input{width:20px;height:20px;flex:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;z-index:30;display:flex;gap:12px;align-items:center;max-width:92vw}#toast button{border:0;background:#fff;border-radius:99px;padding:3px 12px}
+.views{display:flex;border:2px solid var(--line);border-radius:99px;background:#fff;padding:2px}.views button{border:0;background:none;border-radius:99px;padding:4px 14px;font-size:.85rem}.views button[aria-pressed=true]{background:var(--rose2);color:#fff}
+body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1fr)}body.cal aside{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
+.cal-box{overflow-x:auto;margin-top:12px;padding:0}.grid{display:grid;grid-template-columns:52px repeat(7,minmax(112px,1fr));min-width:850px}
+.hd{text-align:center;padding:8px 2px;border-bottom:2px solid var(--line);border-left:1px solid var(--line);font-weight:800;color:var(--lav2)}.hd b{display:block;font-size:1.35rem;line-height:1.1}.hd.today{color:var(--rose2);background:var(--blush)}.hd em{font-style:normal;display:inline-block;border-radius:99px;padding:0 9px;font-size:.75rem;background:var(--peach);color:#9a4f12}.hd em.ok{background:var(--mint);color:var(--green)}
+.hours,.col{position:relative}.hours span{position:absolute;right:6px;font-size:.72rem;color:var(--muted);transform:translateY(-1px)}.col{border-left:1px solid var(--line);background-image:repeating-linear-gradient(var(--line) 0 1px,transparent 1px var(--hh))}.col.today{background-color:#FFF4F6}
+.ev{position:absolute;border:2px solid #E7A9BB;background:#FCE7EE;border-radius:12px;padding:2px 5px;overflow:hidden;font-size:.74rem;line-height:1.25}.ev .who{display:block;width:100%;font-size:.74rem}.ev .who b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev .who span{font-size:.7rem}
+.ev.trial{background:#DEF7F2;border-color:#69B8A8}.ev.done{background:var(--mint);border-color:var(--green)}.ev.due{background:var(--peach);border-color:#E9A66E}.ev.late{background:#FCE0E0;border-color:#d4606a}.ev.off{background:#fff;border-style:dashed;border-color:#C9BBD3;opacity:.7}.ev.over{outline:3px solid var(--rose2)}
+.marks{display:flex;gap:3px;margin-top:2px;flex-wrap:wrap}.marks button{border:1px solid rgba(75,58,72,.25);background:#fff;border-radius:99px;padding:0 6px;font-size:.68rem}.marks button[aria-pressed=true],.marks button[aria-checked=true]{background:var(--green);border-color:var(--green);color:#fff}
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
 @media(max-width:620px){.les{grid-template-columns:44px 1fr 36px}.les .pic.av{width:44px;height:44px}.chk{grid-row:2;min-width:0;justify-content:center}.chk.c1{grid-column:1/3}.chk.c2,.next{grid-row:2;grid-column:2/4;justify-self:end}.next{gap:6px}.steps{min-width:0}.more{grid-column:3;grid-row:1}.stats{grid-template-columns:1fr}.f3{grid-template-columns:1fr}}
 .card:has(#every){display:none!important}
@@ -45,7 +53,7 @@ input,textarea,select{font:700 1rem Nunito,system-ui,sans-serif;color:var(--ink)
 <div class="cols">
  <main>
   <section class="card pad" id="todo" hidden></section>
-  <div class="sec"><h2>Расписание</h2><span class="sp"></span><button class="btn ghost sm" id="prev" aria-label="Прошлая неделя">←</button><button class="btn ghost sm" id="now">эта неделя</button><button class="btn ghost sm" id="next" aria-label="Следующая неделя">→</button></div>
+  <div class="sec"><h2>Расписание</h2><span class="views"><button data-view="list">Список</button><button data-view="cal">Календарь</button></span><span class="sp"></span><button class="btn ghost sm" id="prev" aria-label="Прошлая неделя">←</button><button class="btn ghost sm" id="now">эта неделя</button><button class="btn ghost sm" id="next" aria-label="Следующая неделя">→</button></div>
   <div id="week"></div>
  </main>
  <aside>
@@ -100,6 +108,29 @@ function left(ls){const a=ls.filter(l=>l.state==='active'),n=a.filter(l=>!done(l
  if(!a.length)return'';if(!n)return'<span class="left ok">✓ всё готово</span>';
  return`<span class="left">сделать <b>${n}</b> ${{one:'урок',few:'урока'}[plural.select(n)]||'уроков'}</span>`}
 
+let view='list';try{view=localStorage.getItem('view')==='cal'?'cal':'list'}catch(e){}
+const HH=88;// высота часа в календаре, px
+// минуты от начала «твоего» дня: ночные уроки идут после вечерних
+const mins=t=>{let[h,m]=t.split(':').map(Number);if(h<DAY_STARTS)h+=24;return h*60+m};
+function calendarView(days,all,today){
+ const wl=all.filter(l=>days.includes(lday(l)));
+ const span=l=>{const a=mins(l.start);let len=(mins(l.end)-a+1440)%1440;return[a,a+(len||50)]};
+ const from=wl.length?Math.floor(Math.min(...wl.map(l=>span(l)[0]))/60):10,to=wl.length?Math.ceil(Math.max(...wl.map(l=>span(l)[1]))/60):22;
+ const height=(to-from)*HH;
+ const head=days.map(d=>{const a=wl.filter(l=>lday(l)===d&&l.state==='active'),n=a.filter(l=>!done(l)).length;
+  return`<div class="hd ${d===today?'today':''}">${fmt(day(d),{weekday:'short'})}<b>${day(d).getDate()}</b>${a.length?(n?`<em>сделать ${n}</em>`:'<em class="ok">✓ готово</em>'):''}</div>`}).join('');
+ const hours=Array.from({length:to-from},(_,i)=>`<span style="top:${i*HH}px">${String((from+i)%24).padStart(2,'0')}:00</span>`).join('');
+ const cols=days.map(d=>{const ls=wl.filter(l=>lday(l)===d).sort((a,b)=>span(a)[0]-span(b)[0]);
+  // пересекающиеся по времени делят ширину колонки
+  const groups=[];let end=-1;for(const l of ls){const[a,b]=span(l);if(a>=end)groups.push([]);groups[groups.length-1].push(l);end=Math.max(end,b)}
+  const ev=groups.flatMap(g=>g.map((l,i)=>{const[a,b]=span(l),st=status(l),off=l.state!=='active';
+   const cls=off?'off':['done','late','due'].includes(st)?st:l.trial?'trial':'';
+   const mark=(k,t)=>`<button data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
+   const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
+   return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}</span><b title="${esc(l.name)}">${esc(l.name)}</b></button>${marks}</div>`}));
+  return`<div class="col ${d===today?'today':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
+ return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
+
 function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=all.filter(l=>l.state==='active');
  $('#date').textContent=fmt(day(today),{weekday:'long',day:'numeric',month:'long'});
  const todo=act.filter(l=>['due','late'].includes(status(l)));
@@ -110,7 +141,11 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю');
  const t=$('#todo');t.hidden=false;t.className='card pad'+(todo.length?'':' ok');
  t.innerHTML=todo.length?`<h2>Пора сделать</h2>`+todo.map(l=>card(l,true)).join(''):pic('tea')+'<div><h2>Долгов нет</h2>Можно выпить чаю.</div>';
- $('#week').innerHTML=days.map(d=>{const ls=all.filter(l=>lday(l)===d);if(!ls.length)return'';return`<div class="day ${d===today?'today':''}">${fmt(day(d),{weekday:'long',day:'numeric',month:'long'})}${d===today?' <i>сегодня</i>':''}${left(ls)}</div>`+ls.map(l=>card(l)).join('')}).join('')||'<p>На этой неделе уроков нет. Кинь скрин календаря справа.</p>';
+ document.body.classList.toggle('cal',view==='cal');
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+ const box=document.querySelector('.cal-box'),scroll=box?box.scrollLeft:0;
+ $('#week').innerHTML=view==='cal'?calendarView(days,all,today):days.map(d=>{const ls=all.filter(l=>lday(l)===d);if(!ls.length)return'';return`<div class="day ${d===today?'today':''}">${fmt(day(d),{weekday:'long',day:'numeric',month:'long'})}${d===today?' <i>сегодня</i>':''}${left(ls)}</div>`+ls.map(l=>card(l)).join('')}).join('')||'<p>На этой неделе уроков нет. Кинь скрин календаря справа.</p>';
+ if(view==='cal')document.querySelector('.cal-box').scrollLeft=scroll;
  $('#notes').innerHTML=S.notes.map(n=>`<div class="note">${esc(n.text)}<small>${fmt(new Date(n.at),{day:'numeric',month:'short'})}</small><button data-note="${esc(n.id)}" aria-label="Убрать заметку">✕</button></div>`).join('');
  $('#every').value=S.settings.every||2;
  document.title=(todo.length?`(${todo.length}) `:'')+'Мои уроки';
@@ -144,8 +179,9 @@ async function calendar(file){toast('Читаю скрин…');const r=await po
  modal(`<h2>Нашёл уроки</h2>`+r.found.map((f,i)=>{const h=f.have,b=f.back?' <span class="tag">снова в календаре</span>':'';return`<label class="found"><input type="checkbox" data-i="${i}" ${h?'disabled':'checked'}><span>${fmt(day(f.date),{weekday:'short',day:'numeric',month:'short'})} · ${f.start}–${f.end} · <b>${esc(f.name)}</b>${f.trial?' <span class="tag trial">пробный</span>':''}${h?' <span class="tag">уже есть</span>':b}</span></label>`}).join('')+(r.gone.length?`<h2 style="margin-top:16px">Пропали из календаря</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отмечу «перенесён». Сними галочку, если урок на месте.</p>`+r.gone.map(g=>`<label class="found"><input type="checkbox" data-gone="${esc(g.id)}" checked><span>${fmt(day(g.date),{weekday:'short',day:'numeric',month:'short'})} · ${g.start}–${g.end} · <b>${esc(g.name)}</b></span></label>`).join(''):'')+`<div class="sec" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" id="cl">Отмена</button><button class="btn" id="ok">${r.gone.length?'Сохранить':'Добавить'}</button></div>`);
  $('#cl').onclick=close;$('#ok').onclick=async()=>{const pick=[...document.querySelectorAll('[data-i]:checked')].map(c=>r.found[c.dataset.i]);const n=S.lessons.length;const ids=[...document.querySelectorAll('[data-gone]:checked')].map(c=>c.dataset.gone);await op({op:'add',lessons:pick});if(ids.length)await op({op:'moved',ids});close();toast('Добавлено уроков: '+(S.lessons.length-n)+(ids.length?', перенесено: '+ids.length:''))}}
 
-document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les'),k=q('[data-chk]');
- if(k){const x=S.lessons.find(y=>y.id===l.dataset.id);patch(x.id,{[k.dataset.chk]:!x[k.dataset.chk]})}
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.ev'),k=q('[data-chk]'),v=q('[data-view]');
+ if(v){view=v.dataset.view;try{localStorage.setItem('view',view)}catch(x){}draw()}
+ else if(k){const x=S.lessons.find(y=>y.id===l.dataset.id);patch(x.id,{[k.dataset.chk]:!x[k.dataset.chk]})}
  else if(q('[data-open]'))edit(l.dataset.id);
  else if(q('[data-note]')){const n=S.notes.find(y=>y.id===q('[data-note]').dataset.note);op({op:'note_del',id:n.id});toast('Заметка убрана','Вернуть',()=>op({op:'note_add',text:n.text}))}
  else if(q('[data-un]'))op({op:'unshot',id:open,shot:q('[data-un]').dataset.un}).then(thumbs);
@@ -157,7 +193,7 @@ $('#every').onchange=e=>op({op:'settings',every:+e.target.value});
 $('#test').onclick=()=>post('/api/test').then(()=>toast('Отправил. Не пришло? Настройки Mac → Уведомления → Script Editor'));
 const drop=$('#drop');drop.onclick=e=>{if(e.target.id!=='file')$('#file').click()};drop.onkeydown=e=>{if(e.key==='Enter')$('#file').click()};
 $('#file').onchange=e=>{if(e.target.files[0])calendar(e.target.files[0]);e.target.value=''};
-const target=e=>e.target.closest&&e.target.closest('.les,#drop');
+const target=e=>e.target.closest&&e.target.closest('.les,.ev,#drop');
 addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));target(e)?.classList.add('over')});
 addEventListener('drop',e=>{e.preventDefault();const t=target(e),f=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(!f.length)return;if(open&&open!=='new')attach(open,f);else if(t?.dataset.id)attach(t.dataset.id,f);else calendar(f[0])});
 addEventListener('paste',e=>{const f=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(!f.length)return;e.preventDefault();open&&open!=='new'?attach(open,f):calendar(f[0])});
