@@ -136,12 +136,13 @@ const done=l=>l.lesson&&(l.homework||(l.trial&&!l.renewed));
 function status(l){const[a,b,dl]=times(l),n=Date.now();if(l.state!=='active')return l.state;if(done(l))return'done';if(l.locked)return'locked';if(n>dl)return'late';if(n>=b)return'due';return n>=a?'live':'plan'}
 // урок с замком (ученик ещё не продлил) считается отдельно
 const counts=l=>l.state==='active'&&!l.locked;
-// кто не продлил: будущие уроки с замком и пробные за последний месяц без продления
+// кто не продлил на открытой неделе: уроки с замком и пробные без продления
+let shown=[];
 function waiting(){const now=Date.now(),who=new Map(),add=(l,t)=>{const k=plain(l.name);if(!who.has(k))who.set(k,{l,why:[]});who.get(k).why.push(t)};
  const when=l=>fmt(day(lday(l)),{weekday:'short',day:'numeric',month:'short'})+' '+l.start;
- for(const l of sorted(S.lessons)){if(l.state!=='active')continue;const[a,b]=times(l);
-  if(l.locked){if(b>now&&!done(l))add(l,when(l))}
-  else if(l.trial&&!l.renewed&&b<=now&&now-b<30*864e5&&!S.lessons.some(x=>x!==l&&!x.trial&&!x.locked&&x.state==='active'&&plain(x.name)===plain(l.name)&&times(x)[0]>a))add(l,'пробный '+when(l))}
+ for(const l of sorted(S.lessons)){if(l.state!=='active'||!shown.includes(lday(l)))continue;const[a,b]=times(l);
+  if(l.locked){if(!done(l))add(l,when(l))}
+  else if(l.trial&&!l.renewed&&b<=now&&!S.lessons.some(x=>x!==l&&!x.trial&&!x.locked&&x.state==='active'&&plain(x.name)===plain(l.name)&&times(x)[0]>a))add(l,'пробный '+when(l))}
  return[...who.values()]}
 // урок ещё не сделан, а начало близко: меньше 4 часов — оранжевый, меньше 2 — красный
 function near(l){if(!counts(l)||l.lesson)return'';const[a,b]=times(l),n=Date.now();if(n>=b)return'';return a-n<2*36e5?'urgent':a-n<4*36e5?'soon':''}
@@ -242,10 +243,11 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  w.innerHTML=hot.length?`<h2>⚠ ${hot.length>1?'Уроки ещё не готовы':'Урок ещё не готов'}</h2>`+hot.map(l=>`<div><b>${flagPic(l)} ${esc(l.name)}</b> в ${l.start} — ${until(l)}</div>`).join(''):'';
  const mon=addD(day(today),-((day(today).getDay()+6)%7)+week*7),days=[...Array(7)].map((_,i)=>iso(addD(mon,i)));
  const wk=act.filter(l=>days.includes(lday(l)));
+ shown=days;
  const td=act.filter(l=>lday(l)===today);
  const stat=(img,n,t,tag='div',x='')=>`<${tag} class="card stat" ${x}>${pic(img)}<div><b>${n}</b><span>${t}</span></div></${tag}>`;
  const wait=waiting();
- $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю')+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'все продлили'}"`);
+ $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю')+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'на этой неделе все продлили'}"`);
  $('#wait').onclick=whoWaits;
  const t=$('#todo');t.hidden=false;t.className='card pad'+(todo.length?'':' ok');
  t.innerHTML=todo.length?`<h2>Пора сделать</h2>`+todo.map(l=>card(l,true)).join(''):pic('tea')+'<div><h2>Долгов нет</h2>Можно выпить чаю.</div>';
@@ -265,7 +267,8 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
 }
 
 function whoWaits(){open=null;const w=waiting();
- modal(`<h2>Ещё не продлили</h2>`+(w.length?w.map(({l,why})=>`<div class="found"><span class="pic av">${P['a'+(l.av||0)]}</span><span><b>${esc(l.name)}</b> ${flagPic(l)}<br><small>${why.join(' · ')}</small></span></div>`).join(''):'<p>Все продлили 🎉</p>')+`<div class="sec" style="margin-top:12px"><span class="sp"></span><button class="btn" id="cl">Закрыть</button></div>`);
+ const range=fmt(day(shown[0]),{day:'numeric',month:'long'})+' – '+fmt(day(shown[6]),{day:'numeric',month:'long'});
+ modal(`<h2>Ещё не продлили</h2><p style="margin:0 0 6px;color:var(--muted)">неделя ${range}</p>`+(w.length?w.map(({l,why})=>`<div class="found"><span class="pic av">${P['a'+(l.av||0)]}</span><span><b>${esc(l.name)}</b> ${flagPic(l)}<br><small>${why.join(' · ')}</small></span></div>`).join(''):'<p>На этой неделе все продлили 🎉</p>')+`<div class="sec" style="margin-top:12px"><span class="sp"></span><button class="btn" id="cl">Закрыть</button></div>`);
  $('#cl').onclick=close}
 const close=()=>{$('#ov').hidden=true;open=null};
 function modal(html){$('#md').innerHTML=html;$('#ov').hidden=false}
