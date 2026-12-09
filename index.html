@@ -302,7 +302,7 @@ function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Da
 function moveDays(l){const from=day(dayOf(new Date())),last=l.date&&day(lday(l))>from?day(lday(l)):from,cur=l.to?dayOf(new Date(l.to.replace(' ','T'))):'';
  const days=[];for(let d=from;d<=addD(last,14);d=addD(d,1))days.push(iso(d));if(cur&&!days.includes(cur))days.unshift(cur);
  return days.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${fmt(day(d),{weekday:'long',day:'numeric',month:'short'})}</option>`).join('')}
-const whenTo=to=>{const d=dayOf(new Date(to.replace(' ','T')));return fmt(day(d),{weekday:'short',day:'numeric',month:'short'})+' '+to.slice(11)};
+const whenTo=to=>{const d=dayOf(new Date(to.replace(' ','T')));return fmt(day(d),{weekday:'short',day:'numeric',month:'short'})+(d===to.slice(0,10)?' ':' ночью ')+to.slice(11)};
 // старый урок остаётся с пометкой «перенесён», на новое время появляется его копия с теми же отметками
 async function reschedule(l,f,to){const old=l.to||'',next=old&&S.lessons.find(x=>x.id!==l.id&&x.date+' '+x.start===old&&plain(x.name)===plain(l.name));
  const[h,m]=f.start.split(':'),[h2,m2]=f.end.split(':'),len=((h2*60+ +m2)-(h*60+ +m)+1440)%1440||50;
