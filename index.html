@@ -40,6 +40,7 @@ button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .found{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink);font-size:.95rem;margin:0}.found input{width:20px;height:20px;flex:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;z-index:30;display:flex;gap:12px;align-items:center;max-width:92vw}#toast button{border:0;background:#fff;border-radius:99px;padding:3px 12px}
 .views{display:flex;border:2px solid var(--line);border-radius:99px;background:#fff;padding:2px}.views button{border:0;background:none;border-radius:99px;padding:4px 14px;font-size:.85rem}.views button[aria-pressed=true]{background:var(--rose2);color:#fff}
+.views.kind button{flex:1;padding:8px 4px}#mv[hidden]{display:none}
 body.cal .wrap{max-width:1320px}body.cal .cols{grid-template-columns:minmax(0,1fr)}body.cal aside{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
 .cal-box{overflow-x:auto;margin-top:12px;padding:0}.grid{display:grid;grid-template-columns:52px repeat(7,minmax(112px,1fr));min-width:850px}
 .hd{text-align:center;padding:8px 2px;border-bottom:2px solid var(--line);border-left:1px solid var(--line);font-weight:800;color:var(--lav2)}.hd b{display:block;font-size:1.35rem;line-height:1.1}.hd.today{color:var(--rose2);background:var(--blush)}.hd em{font-style:normal;display:inline-block;border-radius:99px;padding:0 9px;font-size:.75rem;background:var(--peach);color:#9a4f12}.hd em.ok{background:var(--mint);color:var(--green)}
@@ -69,7 +70,7 @@ h2{font-size:2rem}
 .les>.chk.c1{grid-area:2/1/3/3}.les>.chk.c2,.les>.next{grid-area:2/3/3/5}.les>span:not(.pic){display:none}
 .les .chk{min-width:0;width:100%;min-height:54px;justify-content:center;padding:6px}.les .chk .pic{width:28px;height:28px}
 .next{flex-direction:column;gap:6px;min-width:0}.steps{min-width:0;padding:5px 6px;font-size:.85rem;text-align:center}.sw{width:100%;justify-content:center;min-height:30px}
-#ov{padding:8px}#md{margin:8px auto;padding:16px}.f3{grid-template-columns:minmax(0,1fr)}.found{min-height:44px}
+#ov{padding:8px}#md{margin:8px auto;padding:16px}.f3,#mv{grid-template-columns:minmax(0,1fr)}.found{min-height:44px}
 #md>.sec:last-child{position:sticky;bottom:0;background:#fff;padding:10px 0;gap:8px}#md>.sec:last-child .sp{display:none}#md>.sec:last-child button{flex:1 1 auto;min-height:44px;padding:8px;white-space:nowrap;font-size:.88rem}
 .grid{grid-template-columns:46px repeat(7,minmax(148px,1fr));min-width:1082px}.grid>div:first-child,.grid .hours{position:sticky;left:0;z-index:2;background:#fff}.marks{flex-wrap:nowrap;gap:2px}.marks button{font-size:.72rem;padding:3px 5px}
 #toast{width:max-content;border-radius:18px}
@@ -193,7 +194,7 @@ async function pull(){try{const r=await fetch('/api/state');const t=await r.text
 function card(l,withDate){const st=status(l),off=l.state!=='active';
  const night=lday(l)!==l.date;
  const when=(withDate?fmt(day(lday(l)),{weekday:'short',day:'numeric',month:'short'})+' · ':'')+l.start+'–'+l.end+(night?' <span class="tag">ночью</span>':'');
- const tag={moved:'<span class="tag red">перенесён</span>',moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>',locked:`<span class="tag lk">${pic('lock')}не продлил(а)</span>`}[st]||'';
+ const tag={moved:`<span class="tag red">перенесён${l.to?' на '+whenTo(l.to):''}</span>`,moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>',locked:`<span class="tag lk">${pic('lock')}не продлил(а)</span>`}[st]||'';
  const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':k==='homework'&&l.lesson&&!l.locked?'hw':''}" data-chk="${k}" aria-pressed="${l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?'создано':'отметить'}</small></span></button>`;
  const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?chk('homework','','Домашка','hw'):''}</div>`;
  return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':st==='locked'?'locked':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}</span>
@@ -229,7 +230,7 @@ function calendarView(days,all,today){
   const ev=groups.flatMap(g=>g.map((l,i)=>{const[a,b]=span(l),st=status(l),off=l.state!=='active';
    const cls=near(l)||(off?'off':['done','late','due','locked'].includes(st)?st:l.trial?'trial':'');
    const mark=(k,t)=>`<button class="${k==='homework'&&l.lesson&&!l.homework&&!l.locked?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
-   const marks=off?`<div class="marks">${{moved:'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
+   const marks=off?`<div class="marks">${{moved:l.to?'→ '+whenTo(l.to):'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
    return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}${l.locked?pic('lock','mini'):''}</span><b title="${esc(l.name)}">${flagPic(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
   return`<div class="col ${d===today?'today':over(d,ls,today)?'past':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
  return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
@@ -273,19 +274,42 @@ function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Da
  <label for="en">Ученик</label><input id="en" value="${esc(l.name)}">
  <label for="eg">Флаг (язык ученика)</label><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
  <div class="f3"><div><label for="ed">Дата</label><input type="date" id="ed" value="${l.date}"></div><div><label for="es">Начало</label><input type="time" id="es" value="${l.start}"></div><div><label for="ee">Конец</label><input type="time" id="ee" value="${l.end}"></div></div>
- <label for="et">Статус</label><select id="et"><option value="active">по расписанию</option><option value="moving">переносится (без напоминаний)</option><option value="moved">перенесён</option><option value="cancelled">отменён</option></select>
+ ${id?`<label>Что с уроком</label><div class="views kind">${[['active','будет'],['moved','перенесён'],['cancelled','отменён']].map(([v,t])=>`<button type="button" data-kind="${v}">${t}</button>`).join('')}</div>
+ <div id="mv" class="f2" hidden><div><label for="eto">На какой день</label><select id="eto"><option value="">пока не знаю</option>${moveDays(l)}</select></div><div><label for="etm">Во сколько</label><input type="time" id="etm" value="${l.to?l.to.slice(11):l.start}"></div></div>`:''}
  <label class="found"><input type="checkbox" id="ep" ${l.trial?'checked':''}><span>пробный урок</span></label>
  <label class="found"><input type="checkbox" id="el" ${l.locked?'checked':''}><span>с замком в Preply (ещё не продлил)</span></label>
  <label for="eo">Заметка</label><textarea id="eo">${esc(l.note)}</textarea>
  ${id?`<label>Скрины с урока<span class="desk"> (можно вставить ⌘V)</span></label><div class="thumbs" id="th"></div><button class="btn ghost sm" id="es_add">+ скрин</button><input type="file" id="ef" accept="image/*" multiple hidden>`:''}
  <div class="sec" style="margin-top:16px">${id?'<button class="btn ghost" id="del">Убрать урок</button>':''}<span class="sp"></span><button class="btn ghost" id="cl">Закрыть</button><button class="btn" id="ok">Сохранить</button></div>`);
- $('#et').value=l.state;const was=l.name?flagOf(l):'';$('#eg').value=was;thumbs();$('#cl').onclick=close;
- $('#ok').onclick=async()=>{const f={name:$('#en').value,date:$('#ed').value,start:$('#es').value,end:$('#ee').value,note:$('#eo').value,state:$('#et').value,trial:$('#ep').checked,locked:$('#el').checked};if($('#eg').value!==was)f.flag=$('#eg').value;
+ let kind=l.state==='moving'?'moved':l.state;
+ const choose=k=>{kind=k;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));if($('#mv'))$('#mv').hidden=k!=='moved'};
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind));choose(kind);
+ const was=l.name?flagOf(l):'';$('#eg').value=was;thumbs();$('#cl').onclick=close;
+ $('#ok').onclick=async()=>{const f={name:$('#en').value,date:$('#ed').value,start:$('#es').value,end:$('#ee').value,note:$('#eo').value,trial:$('#ep').checked,locked:$('#el').checked};if($('#eg').value!==was)f.flag=$('#eg').value;
   if(!f.name.trim()||!f.date||!f.start||!f.end)return toast('Заполни имя, дату и время');
-  const moved=l.state==='moving'&&f.state==='moving'&&(f.date!==l.date||f.start!==l.start);if(moved)f.state='active';
-  const n=S.lessons.length;await(id?patch(id,f):op({op:'add',lessons:[f]}));close();if(!id&&S.lessons.length===n)toast('Такой урок уже есть')};
+  if(!id){const n=S.lessons.length;await op({op:'add',lessons:[f]});close();if(S.lessons.length===n)toast('Такой урок уже есть');return}
+  let to='';
+  if(kind==='moved'&&$('#eto').value){const d=$('#eto').value,t=$('#etm').value;if(!t)return toast('Выбери время');
+   to=(+t.slice(0,2)<DAY_STARTS?iso(addD(day(d),1)):d)+' '+t}  // ночное время относится к следующей дате
+  f.state=kind!=='moved'?kind:to||(l.state==='moved'&&!l.to)?'moved':'moving';
+  await reschedule(l,f,to);close()};
  if(id){$('#del').onclick=async()=>{await op({op:'delete',id});close();toast('Урок убран','Вернуть',()=>op({op:'restore',id}))};
   $('#es_add').onclick=()=>$('#ef').click();$('#ef').onchange=e=>attach(id,e.target.files)}}
+// дни, на которые можно перенести: две недели вперёд от урока или от сегодня
+function moveDays(l){const from=day(dayOf(new Date())),last=l.date&&day(lday(l))>from?day(lday(l)):from,cur=l.to?dayOf(new Date(l.to.replace(' ','T'))):'';
+ const days=[];for(let d=from;d<=addD(last,14);d=addD(d,1))days.push(iso(d));if(cur&&!days.includes(cur))days.unshift(cur);
+ return days.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${fmt(day(d),{weekday:'long',day:'numeric',month:'short'})}</option>`).join('')}
+const whenTo=to=>{const d=dayOf(new Date(to.replace(' ','T')));return fmt(day(d),{weekday:'short',day:'numeric',month:'short'})+' '+to.slice(11)};
+// старый урок остаётся с пометкой «перенесён», на новое время появляется его копия с теми же отметками
+async function reschedule(l,f,to){const old=l.to||'',next=old&&S.lessons.find(x=>x.id!==l.id&&x.date+' '+x.start===old&&plain(x.name)===plain(l.name));
+ const[h,m]=f.start.split(':'),[h2,m2]=f.end.split(':'),len=((h2*60+ +m2)-(h*60+ +m)+1440)%1440||50;
+ await patch(l.id,{...f,to});
+ if(to===old)return;
+ if(!to){if(next){await op({op:'delete',id:next.id});toast('Убрал урок на '+whenTo(old),'Вернуть',()=>op({op:'restore',id:next.id}))}return}
+ const[date,start]=to.split(' '),e=(+start.slice(0,2)*60+ +start.slice(3)+len)%1440,at={date,start,end:String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0')};
+ if(next)await patch(next.id,at);
+ else await op({op:'add',lessons:[{...at,name:f.name,note:f.note,trial:f.trial,locked:f.locked,renewed:!!l.renewed,lesson:!!l.lesson,homework:!!l.homework}]});
+ toast('Перенёс на '+whenTo(to))}
 function thumbs(){const l=S.lessons.find(x=>x.id===open);if(!l||!$('#th'))return;
  $('#th').innerHTML=l.shots.map(s=>`<figure><a href="/shots/${esc(s)}" target="_blank"><img src="/shots/${esc(s)}" alt="скрин" onerror="this.closest('figure').remove()"></a><button data-un="${esc(s)}" aria-label="Открепить">✕</button></figure>`).join('')}
 async function attach(id,files){for(const f of files)S=await post('/api/shot?lesson='+encodeURIComponent(id),f);draw();thumbs();toast('Скрин прикреплён')}
@@ -362,6 +386,7 @@ function clean(f){const o={};for(const[k,v]of Object.entries(f||{})){
  else if(k==='name'&&String(v).trim())o[k]=String(v).trim().slice(0,80);
  else if(k==='note')o[k]=String(v).slice(0,5000);
  else if(k==='flag'&&/^(\p{Regional_Indicator}{2})?$/u.test(v))o[k]=v;
+ else if(k==='to'&&/^(\d{4}-\d\d-\d\d \d\d:\d\d)?$/.test(v))o[k]=v;  // куда перенесли урок
  else if(k==='state'&&['active','moving','moved','cancelled'].includes(v))o[k]=v}return o}
 function lesson(f){const l={id:uid(),lesson:false,homework:false,note:'',state:'active',...clean(f),shots:[],at:Date.now()};
  return['name','date','start','end'].every(k=>l[k])?l:null}
