@@ -34,6 +34,8 @@ button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .tag{display:inline-block;white-space:nowrap;border-radius:99px;padding:0 9px;font-size:.75rem;font-weight:800;background:var(--lav);color:var(--lav2)}.tag.red{background:#FCE0E0;color:#a8333f}.tag.warm{background:#fff;color:#9a5a1e}
 #drop{border:3px dashed var(--drop);box-shadow:none;text-align:center;cursor:pointer}#drop .pic{width:84px;height:84px}#drop.over,.les.over{background:var(--blush);border-color:var(--rose2)}
 .note{background:var(--peach);border-radius:14px;padding:8px 12px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;padding-right:34px}.note:nth-child(even){background:var(--lav)}.note button{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--muted)}.note small{display:block;color:var(--muted);font-size:.72rem}
+.at{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:99px;padding:0 8px 0 3px;font-weight:800;white-space:nowrap;vertical-align:bottom}.at .pic{width:20px;height:20px}.at .flag{margin:0}
+#who{max-height:232px;overflow:auto;border:2px solid var(--line);border-radius:14px;margin:4px 0 8px;padding:4px}#who button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:10px;padding:5px 8px;text-align:left}#who button[aria-selected=true],#who button:hover{background:var(--blush)}#who .pic{width:30px;height:30px}
 #ov{position:fixed;inset:0;background:rgba(75,58,72,.45);z-index:20;padding:18px;overflow:auto}#md{max-width:560px;margin:20px auto;padding:20px}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 0}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.thumbs figure{margin:0;position:relative}.thumbs img{width:110px;height:80px;object-fit:cover;border-radius:12px;border:2px solid var(--line);display:block}.thumbs button{position:absolute;top:3px;right:3px;border:0;border-radius:50%;width:24px;height:24px;background:#fff}
@@ -111,7 +113,7 @@ body.out .cols{display:flex;flex-direction:column;align-items:stretch}body.out a
     <p style="margin:10px 0 0"><button class="btn sm">Войти</button></p><p id="cerr" role="alert" style="margin:8px 0 0;color:#a8333f" hidden></p></form>
    <div id="cout"><p style="margin:8px 0" id="cst"></p><button class="btn ghost sm" id="cex">Выйти</button></div></div>
   <div class="card pad" id="drop" tabindex="0" role="button"><span class="pic" data-p="shot"></span><div><b>Кинь сюда скрин календаря</b></div><small><span class="desk">перетащи, вставь ⌘V или нажми.</span><span class="mob">Нажми и выбери скрин.</span> Уроки добавятся сами. <span class="desk">Скрин с урока кидай прямо на карточку ученика.</span><span class="mob">Скрин с урока добавляй через ✎ у ученика.</span></small><input type="file" id="file" accept="image/*" hidden></div>
-  <div class="card pad"><h2>Заметки</h2><textarea id="nt" placeholder="Что не забыть…"></textarea><button class="btn sm" id="nadd">Добавить</button><div id="notes"></div></div>
+  <div class="card pad"><h2>Заметки</h2><textarea id="nt" placeholder="Что не забыть… @ — отметить ученика"></textarea><div id="who" role="listbox" hidden></div><button class="btn sm" id="nadd">Добавить</button><div id="notes"></div></div>
   <div class="card pad"><div class="sec"><span class="pic" data-p="bell" style="width:44px;height:44px"></span><h2>Напоминания</h2></div>
    <p style="margin:8px 0">Сразу после урока и весь следующий день, с 10:00 до 22:00, пока не отмечены оба пункта.</p>
    <label for="every">Повторять каждые</label><select id="every"><option value="1">1 час</option><option value="2">2 часа</option><option value="3">3 часа</option><option value="4">4 часа</option></select>
@@ -157,6 +159,12 @@ function until(l){const m=Math.ceil((times(l)[0]-Date.now())/6e4);if(m<=0)return
 const FLAGS=[['','без флага'],['🇬🇧','английский'],['🇺🇸','США'],['🇮🇪','Ирландия'],['🇵🇱','польский'],['🇫🇷','французский'],['🇩🇪','немецкий'],['🇪🇸','испанский'],['🇦🇷','Аргентина'],['🇲🇽','Мексика'],['🇮🇹','итальянский'],['🇧🇷','португальский'],['🇬🇷','греческий'],['🇨🇾','Кипр'],['🇹🇷','турецкий'],['🇨🇳','китайский'],['🇰🇷','корейский'],['🇯🇵','японский'],['🇮🇳','Индия'],['🇲🇾','Малайзия'],['🇦🇪','ОАЭ'],['🇸🇦','Саудовская Аравия'],['🇮🇶','Ирак'],['🇮🇷','персидский'],['🇪🇬','Египет'],['🇱🇧','Ливан'],['🇯🇴','Иордания'],['🇸🇾','Сирия']];
 const plain=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const flagOf=l=>l.flag??S.lessons.find(x=>x.flag!==undefined&&plain(x.name)===plain(l.name))?.flag??'';
+// ученики из расписания: их можно отмечать в заметках через @
+const people=()=>[...new Map(S.lessons.map(l=>[plain(l.name),l])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+const face=l=>`<span class="pic">${P['a'+(l.av||0)]}</span>`;
+function withMentions(text){const all=people();if(!all.length)return esc(text);
+ const re=new RegExp('@('+all.map(l=>l.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')','g');
+ return text.split(re).map((part,i)=>{const l=i%2&&all.find(x=>x.name===part);return l?`<span class="at">${face(l)}${esc(l.name)} ${flagPic(l)}</span>`:esc(part)}).join('')}
 // флаги нарисованы здесь же, эмодзи хранится только как код страны
 const FLAG_ART=(()=>{
  const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`,C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,D=(d,c,x='')=>`<path d="${d}" fill="${c}" ${x}/>`;
@@ -265,7 +273,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  if(view==='cal'){const b=document.querySelector('.cal-box'),t=b.querySelector('.hd.today');
   // при открытии календаря на телефоне сразу показываем сегодня
   b.scrollLeft=box?scroll:t?t.getBoundingClientRect().left-b.getBoundingClientRect().left-48:0}
- $('#notes').innerHTML=S.notes.map(n=>`<div class="note">${esc(n.text)}<small>${fmt(new Date(n.at),{day:'numeric',month:'short'})}</small><button data-note="${esc(n.id)}" aria-label="Убрать заметку">✕</button></div>`).join('');
+ $('#notes').innerHTML=S.notes.map(n=>`<div class="note">${withMentions(n.text)}<small>${fmt(new Date(n.at),{day:'numeric',month:'short'})}</small><button data-note="${esc(n.id)}" aria-label="Убрать заметку">✕</button></div>`).join('');
  $('#every').value=S.settings.every||2;
  const cl=S.cloud;$('#cloud').hidden=!cl;document.body.classList.toggle('out',!!cl&&!cl.email);
  if(cl){$('#cin').hidden=!!cl.email;$('#cout').hidden=!cl.email;
@@ -379,7 +387,23 @@ $('#cin').onsubmit=async e=>{e.preventDefault();const er=$('#cerr');er.hidden=tr
  $('#cpw').value='';draw();toast('Вход выполнен')};
 $('#cex').onclick=async()=>{S=await post('/api/cloud/logout');draw()};
 $('#prev').onclick=()=>{week--;draw()};$('#next').onclick=()=>{week++;draw()};$('#now').onclick=()=>{week=0;draw()};
-$('#nadd').onclick=()=>{const v=$('#nt').value.trim();if(v)op({op:'note_add',text:v}).then(()=>$('#nt').value='')};
+$('#nadd').onclick=()=>{const v=$('#nt').value.trim();if(v)op({op:'note_add',text:v}).then(()=>{$('#nt').value='';$('#who').hidden=true})};
+// список учеников под заметкой, пока набирается @имя
+let picks=[],sel=0;
+const typed=()=>{const t=$('#nt');return t.value.slice(0,t.selectionStart).match(/(?:^|[^\p{L}\p{N}])@([^@\s]*)$/u)};
+function suggest(){const m=typed(),q=m&&plain(m[1]);picks=m?people().filter(l=>plain(l.name).includes(q)):[];sel=Math.min(sel,Math.max(picks.length-1,0));
+ $('#who').hidden=!picks.length;
+ $('#who').innerHTML=picks.map((l,i)=>`<button type="button" role="option" aria-selected="${i===sel}" data-who="${i}">${face(l)}<b>${esc(l.name)}</b>${flagPic(l)}</button>`).join('')}
+function pickWho(i){const t=$('#nt'),m=typed();if(!m||!picks[i])return;const end=t.selectionStart,from=end-m[1].length-1,add='@'+picks[i].name+' ';
+ t.value=t.value.slice(0,from)+add+t.value.slice(end).replace(/^ /,'');t.focus();t.selectionStart=t.selectionEnd=from+add.length;$('#who').hidden=true;picks=[]}
+$('#nt').oninput=()=>{sel=0;suggest()};$('#nt').onclick=suggest;
+$('#nt').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('#nt'))$('#who').hidden=true},200);
+$('#nt').onkeydown=e=>{if($('#who').hidden)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:picks.length-1))%picks.length;suggest();$('#who').children[sel].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();pickWho(sel)}
+ else if(e.key==='Escape')$('#who').hidden=true};
+$('#who').onmousedown=e=>e.preventDefault();
+$('#who').onclick=e=>{const b=e.target.closest('[data-who]');if(b)pickWho(+b.dataset.who)};
 $('#every').onchange=e=>op({op:'settings',every:+e.target.value});
 $('#test').onclick=()=>post('/api/test').then(()=>toast('Отправил. Не пришло? Настройки Mac → Уведомления → Script Editor'));
 const drop=$('#drop');drop.onclick=e=>{if(e.target.id!=='file')$('#file').click()};drop.onkeydown=e=>{if(e.key==='Enter')$('#file').click()};
