@@ -26,7 +26,7 @@ button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .les{display:grid;grid-template-columns:50px minmax(150px,1fr) auto auto auto;gap:12px;align-items:center;padding:10px 14px;margin:10px 0}
 .les .pic{width:50px;height:50px}.who{min-width:0;border:0;background:none;text-align:left;padding:0;font-size:1rem}.who b{display:block;font-size:1.12rem}.who>span{color:var(--muted);font-size:.85rem;display:block}.who em{font-style:normal;color:var(--lav2);font-size:.85rem;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .chk{display:flex;align-items:center;gap:7px;border:2px dashed var(--line);background:#fff;border-radius:18px;padding:6px 12px 6px 8px;min-width:112px}.chk .pic{width:34px;height:34px}.chk:hover{border-color:var(--rose2)}.chk.on{border-style:solid;border-color:var(--green);background:var(--mint)}.chk small{display:block;font-size:.72rem;color:var(--muted);text-align:left}.chk span:last-child{text-align:left}
-.next{display:flex;gap:8px 12px;flex-wrap:wrap;max-width:280px}.next .steps{flex:1 0 100%}.next .chk{flex:1}.steps{border:2px dashed var(--line);border-radius:18px;padding:5px 12px;font-weight:800;font-size:.95rem;min-width:150px}
+.next{display:flex;gap:12px}.steps{border:2px dashed var(--line);border-radius:18px;padding:5px 12px;font-weight:800;font-size:.95rem;min-width:150px}
 .sw{display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0 0;font-size:.72rem;color:var(--muted)}.sw i{width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}.sw i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}.sw[aria-checked=true]{color:var(--green)}.sw[aria-checked=true] i{background:var(--green)}.sw[aria-checked=true] i:after{left:16px}
 .tag.trial{background:#DEF7F2;color:#1f7a6c;vertical-align:middle}
 .more{border:0;background:var(--lav);border-radius:50%;width:36px;height:36px}
@@ -72,7 +72,7 @@ h2{font-size:2rem}
 .les>.pic.av{grid-area:1/1;width:44px;height:44px;align-self:center}.les>.who{grid-area:1/2/2/4;align-self:center}.les>.more{grid-area:1/4;width:40px;height:40px;align-self:center}
 .les>.chk.c1{grid-area:2/1/3/3}.les>.chk.c2,.les>.next{grid-area:2/3/3/5}.les>span:not(.pic){display:none}
 .les .chk{min-width:0;width:100%;min-height:54px;justify-content:center;padding:6px}.les .chk .pic{width:28px;height:28px}
-.next{flex-direction:column;flex-wrap:nowrap;gap:6px;min-width:0;max-width:none}.next .steps,.next .chk{flex:none}.steps{min-width:0;padding:5px 6px;font-size:.85rem;text-align:center}.sw{width:100%;justify-content:center;min-height:30px}
+.next{flex-direction:column;gap:6px;min-width:0}.steps{min-width:0;padding:5px 6px;font-size:.85rem;text-align:center}.sw{width:100%;justify-content:center;min-height:30px}
 #ov{padding:8px}#md{margin:8px auto;padding:16px}.f3,#mv{grid-template-columns:minmax(0,1fr)}.found{min-height:44px}
 #md>.sec:last-child{position:sticky;bottom:0;background:#fff;padding:10px 0;gap:8px}#md>.sec:last-child .sp{display:none}#md>.sec:last-child button{flex:1 1 auto;min-height:44px;padding:8px;white-space:nowrap;font-size:.88rem}
 .grid{grid-template-columns:46px repeat(7,minmax(148px,1fr));min-width:1082px}.grid>div:first-child,.grid .hours{position:sticky;left:0;z-index:2;background:#fff}.marks{flex-wrap:nowrap;gap:2px}.marks button{font-size:.72rem;padding:3px 5px}
@@ -203,7 +203,7 @@ function card(l,withDate){const st=status(l),off=l.state!=='active';
  const when=(withDate?fmt(day(lday(l)),{weekday:'short',day:'numeric',month:'short'})+' · ':'')+l.start+'–'+l.end+(night?' <span class="tag">ночью</span>':'');
  const tag={moved:`<span class="tag red">перенесён${l.to?' на '+whenTo(l.to):''}</span>`,moving:'<span class="tag">переносится</span>',cancelled:'<span class="tag">отменён</span>',late:'<span class="tag red">просрочено</span>',due:'<span class="tag warm">'+(dayOf(new Date())===lday(l)?'сделать до конца завтра':'сделать сегодня')+'</span>',live:'<span class="tag">идёт сейчас</span>',done:'<span class="tag" style="background:var(--mint);color:var(--green)">всё готово</span>',locked:`<span class="tag lk">${pic('lock')}не продлил(а)</span>`}[st]||'';
  const chk=(k,c,name,img)=>`<button class="chk ${c} ${l[k]?'on':l.locked?'':k==='letter'?'lt':k==='homework'&&l.lesson?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${pic(l[k]?'ok':img)}<span>${name}<small>${l[k]?(k==='letter'?'написано':'создано'):k==='letter'?'написать':'отметить'}</small></span></button>`;
- const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?chk('letter','','Письмо','letter')+chk('homework','','Домашка','hw'):''}</div>`;
+ const steps=`<div class="next c2"><div class="steps">Следующие шаги<button class="sw" role="switch" data-chk="renewed" aria-checked="${!!l.renewed}"><i></i>${l.renewed?'продлил(а)':'не продлил(а)'}</button></div>${l.renewed?(l.letter?chk('homework','','Домашка','hw'):chk('letter','','Письмо','letter')):''}</div>`;
  return `<div class="card les ${near(l)||(st==='done'?'done':st==='late'?'late':st==='locked'?'locked':off?'off':'')}" data-id="${esc(l.id)}"><span class="pic av">${P['a'+(l.av||0)]}</span>
  <button class="who" data-open><b>${esc(l.name)} ${flagPic(l)}${l.trial?' <span class="tag trial">пробный</span>':''}</b><span>${when} ${tag}</span>${l.note?`<em>${esc(l.note)}</em>`:''}${l.shots.length?`<em>скринов: ${l.shots.length}</em>`:''}</button>
  ${off?'<span></span><span></span>':chk('lesson','c1','Урок','book')+(l.trial?steps:chk('homework','c2','Домашка','hw'))}
@@ -238,7 +238,7 @@ function calendarView(days,all,today){
   const ev=groups.flatMap(g=>g.map((l,i)=>{const[a,b]=span(l),st=status(l),off=l.state!=='active';
    const cls=near(l)||(off?'off':['done','late','due','locked'].includes(st)?st:l.trial?'trial':'');
    const mark=(k,t)=>`<button class="${k==='homework'&&l.lesson&&!l.homework&&!l.locked?'hw':''}" data-chk="${k}" aria-pressed="${!!l[k]}">${t}</button>`;
-   const marks=off?`<div class="marks">${{moved:l.to?'→ '+whenTo(l.to):'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial&&!l.renewed?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${l.trial&&l.renewed?`<button class="${l.letter||l.locked?'':'lt'}" data-chk="letter" aria-pressed="${!!l.letter}" title="Письмо благодарности">✉</button>`:''}${!l.trial||l.renewed?mark('homework','ДЗ'):''}</div>`;
+   const marks=off?`<div class="marks">${{moved:l.to?'→ '+whenTo(l.to):'перенесён',moving:'переносится',cancelled:'отменён'}[l.state]}</div>`:`<div class="marks">${mark('lesson','Урок')}${l.trial&&!l.renewed?`<button data-chk="renewed" role="switch" aria-checked="${!!l.renewed}" title="Продлил(а)">Продл.</button>`:''}${needLetter(l)?`<button class="${l.locked?'':'lt'}" data-chk="letter" aria-pressed="${!!l.letter}" title="Письмо благодарности">✉</button>`:''}${!l.trial||(l.renewed&&l.letter)?mark('homework','ДЗ'):''}</div>`;
    return`<div class="ev ${cls}" data-id="${esc(l.id)}" style="top:${(a/60-from)*HH+1}px;height:${(b-a)/60*HH-2}px;left:calc(${i/g.length*100}% + 2px);width:calc(${100/g.length}% - 4px)"><button class="who" data-open><span>${l.start}–${l.end}${l.trial?' · пробный':''}${l.locked?pic('lock','mini'):''}</span><b title="${esc(l.name)}">${flagPic(l)} ${esc(l.name)}</b></button>${marks}</div>`}));
   return`<div class="col ${d===today?'today':over(d,ls,today)?'past':''}" style="height:${height}px">${ev.join('')}</div>`}).join('');
  return`<div class="card cal-box"><div class="grid" style="--hh:${HH}px"><div></div>${head}<div class="hours" style="height:${height}px">${hours}</div>${cols}</div></div>`}
@@ -346,7 +346,9 @@ async function calendar(file){toast('Читаю скрин…');const r=await po
 
 document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.ev'),k=q('[data-chk]'),v=q('[data-view]');
  if(v){view=v.dataset.view;try{localStorage.setItem('view',view)}catch(x){}draw()}
- else if(k){const x=S.lessons.find(y=>y.id===l.dataset.id);patch(x.id,{[k.dataset.chk]:!x[k.dataset.chk]})}
+ else if(k){const x=S.lessons.find(y=>y.id===l.dataset.id);patch(x.id,{[k.dataset.chk]:!x[k.dataset.chk]});
+  // кнопка письма исчезает, поэтому даём вернуть её, если нажал случайно
+  if(k.dataset.chk==='letter'&&!x.letter)toast('Письмо написано','Вернуть',()=>patch(x.id,{letter:false}))}
  else if(q('[data-open]'))edit(l.dataset.id);
  else if(q('[data-note]')){const n=S.notes.find(y=>y.id===q('[data-note]').dataset.note);op({op:'note_del',id:n.id});toast('Заметка убрана','Вернуть',()=>op({op:'note_add',text:n.text}))}
  else if(q('[data-un]'))op({op:'unshot',id:open,shot:q('[data-un]').dataset.un}).then(thumbs);
