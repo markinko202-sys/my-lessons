@@ -317,12 +317,25 @@ function thumbs(){const l=S.lessons.find(x=>x.id===open);if(!l||!$('#th'))return
  $('#th').innerHTML=l.shots.map(s=>`<figure><a href="/shots/${esc(s)}" target="_blank"><img src="/shots/${esc(s)}" alt="скрин" onerror="this.closest('figure').remove()"></a><button data-un="${esc(s)}" aria-label="Открепить">✕</button></figure>`).join('')}
 async function attach(id,files){for(const f of files)S=await post('/api/shot?lesson='+encodeURIComponent(id),f);draw();thumbs();toast('Скрин прикреплён')}
 
+// пропавший урок + новое время того же ученика на этом же скрине = перенос (берём ближайшее)
+function findMoves(found,gone){const t=x=>new Date(x.date+'T'+x.start),moves=[],used=new Set();
+ for(const g of[...gone].sort((a,b)=>t(a)-t(b))){const f=found.filter(f=>!f.have&&!f.back&&!used.has(f)&&plain(f.name)===plain(g.name)).sort((a,b)=>Math.abs(t(a)-t(g))-Math.abs(t(b)-t(g)))[0];
+  if(f){used.add(f);moves.push({g,f})}}
+ return moves}
+const short=x=>fmt(day(x.date),{weekday:'short',day:'numeric',month:'short'})+' '+x.start;
 async function calendar(file){toast('Читаю скрин…');const r=await post('/api/parse',file);$('#toast').hidden=true;
  if(!r.found.length)return toast('Не нашёл уроков. Нужны дни недели сверху и время на карточках. Скрин с урока кидай на карточку.');
  open=null;
- modal(`<h2>Нашёл уроки</h2>`+r.found.map((f,i)=>{const h=f.have,b=f.back?' <span class="tag">снова в календаре</span>':'';return`<label class="found"><input type="checkbox" data-i="${i}" ${h?'disabled':'checked'}><span>${fmt(day(f.date),{weekday:'short',day:'numeric',month:'short'})} · ${f.start}–${f.end} · <b>${esc(f.name)}</b>${f.trial?' <span class="tag trial">пробный</span>':''}${f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}${h?' <span class="tag">уже есть</span>':b}</span></label>`}).join('')+(r.gone.length?`<h2 style="margin-top:16px">Пропали из календаря</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отмечу «перенесён». Сними галочку, если урок на месте.</p>`+r.gone.map(g=>`<label class="found"><input type="checkbox" data-gone="${esc(g.id)}" checked><span>${fmt(day(g.date),{weekday:'short',day:'numeric',month:'short'})} · ${g.start}–${g.end} · <b>${esc(g.name)}</b></span></label>`).join(''):'')+`<div class="sec" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" id="cl">Отмена</button><button class="btn" id="ok">${r.gone.length?'Сохранить':'Добавить'}</button></div>`);
+ const moves=findMoves(r.found,r.gone),moved=new Set(moves.flatMap(m=>[m.f,m.g]));
+ // прошедший урок без нового времени не трогаем
+ const gone=r.gone.filter(g=>!g.past&&!moved.has(g));
+ modal(`<h2>Нашёл уроки</h2>`+(moves.length?`<h2>Перенесены</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отметки и заметка переедут на новое время. Сними галочку, если это разные уроки.</p>`+moves.map((m,i)=>`<label class="found"><input type="checkbox" data-move="${i}" checked><span><b>${esc(m.f.name)}</b> · ${short(m.g)} → <b>${short(m.f)}</b>${m.f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}</span></label>`).join('')+'<h2 style="margin-top:16px">Остальные уроки</h2>':'')+r.found.map((f,i)=>{if(moved.has(f))return'';const h=f.have,b=f.back?' <span class="tag">снова в календаре</span>':'';return`<label class="found"><input type="checkbox" data-i="${i}" ${h?'disabled':'checked'}><span>${fmt(day(f.date),{weekday:'short',day:'numeric',month:'short'})} · ${f.start}–${f.end} · <b>${esc(f.name)}</b>${f.trial?' <span class="tag trial">пробный</span>':''}${f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}${h?' <span class="tag">уже есть</span>':b}</span></label>`}).join('')+(gone.length?`<h2 style="margin-top:16px">Пропали из календаря</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отмечу «перенесён». Сними галочку, если урок на месте.</p>`+gone.map(g=>`<label class="found"><input type="checkbox" data-gone="${esc(g.id)}" checked><span>${fmt(day(g.date),{weekday:'short',day:'numeric',month:'short'})} · ${g.start}–${g.end} · <b>${esc(g.name)}</b></span></label>`).join(''):'')+`<div class="sec" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" id="cl">Отмена</button><button class="btn" id="ok">${gone.length||moves.length?'Сохранить':'Добавить'}</button></div>`);
  $('#cl').onclick=close;$('#ok').onclick=async()=>{const pick=[...document.querySelectorAll('[data-i]:checked')].map(c=>r.found[c.dataset.i]).concat(r.found.filter(f=>f.have));// у знакомых уроков обновится замок
- const n=S.lessons.length;const ids=[...document.querySelectorAll('[data-gone]:checked')].map(c=>c.dataset.gone);await op({op:'add',lessons:pick});if(ids.length)await op({op:'moved',ids});close();toast('Добавлено уроков: '+(S.lessons.length-n)+(ids.length?', перенесено: '+ids.length:''))}}
+ const n=S.lessons.length;const ids=[...document.querySelectorAll('[data-gone]:checked')].map(c=>c.dataset.gone),done=[];
+  document.querySelectorAll('[data-move]').forEach(c=>{const{g,f}=moves[c.dataset.move],old=S.lessons.find(x=>x.id===g.id);
+   if(!c.checked)return pick.push(f);
+   pick.push({...f,lesson:!!old.lesson,homework:!!old.homework,renewed:!!old.renewed,note:old.note||''});done.push({id:g.id,to:f.date+' '+f.start})});
+  await op({op:'add',lessons:pick});for(const m of done)await patch(m.id,{state:'moved',to:m.to});if(ids.length)await op({op:'moved',ids});close();toast('Добавлено уроков: '+(S.lessons.length-n-done.length)+(ids.length+done.length?', перенесено: '+(ids.length+done.length):''))}}
 
 document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.ev'),k=q('[data-chk]'),v=q('[data-view]');
  if(v){view=v.dataset.view;try{localStorage.setItem('view',view)}catch(x){}draw()}
@@ -537,11 +550,12 @@ function goneLessons(d,{items,cards},now){
  if(!scale)return[];
  const{zero,step}=scale,out=[];
  for(const l of d.lessons){const h=heads.find(x=>x.date===l.date);
-  if(!h||!['active','moving'].includes(l.state)||new Date(l.date+'T'+l.start)<=now)continue;
+  if(!h||!['active','moving'].includes(l.state))continue;
+  const past=new Date(l.date+'T'+l.start)<=now;
   const[hh,mm]=l.start.split(':').map(Number),y=zero+step*(hh+mm/60);
   if(y<h.bottom-step*.15||y+step*.8>1)continue;  // это время на скрине не видно
   // на этом месте есть карточка: урок на месте
-  if(!cards.some(c=>columnOf(c,heads,colw)===h&&c.y<y+step*.4&&c.y+c.h>y+step*.4))out.push({id:l.id,name:l.name,date:l.date,start:l.start,end:l.end})}
+  if(!cards.some(c=>columnOf(c,heads,colw)===h&&c.y<y+step*.4&&c.y+c.h>y+step*.4))out.push({id:l.id,name:l.name,date:l.date,start:l.start,end:l.end,past})}
  return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
 function known(d,name){const names=d.lessons.filter(x=>samePerson(x.name,name)).map(x=>x.name),n=a=>names.filter(x=>x===a).length;
  return names.length?names.reduce((a,b)=>n(b)>n(a)?b:a):name}
