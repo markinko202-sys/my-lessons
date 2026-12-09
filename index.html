@@ -477,9 +477,10 @@ function findLocks(img){
    for(const r of[x>0&&q-1,x<W-1&&q+1,y>0&&q-W,y<H-1&&q+W])if(r!==false&&mask[r]===1){mask[r]=2;stack.push(r)}}
   const bw=x1-x0+1,bh=y1-y0+1,fill=own.length/(bw*bh);
   if(bh<11||bh<H*.009||bh>H*.06||bw<bh*.62||bw>bh||fill<.18||fill>.68)continue;
-  const row=n=>{let a=W,b=-1,c=0;for(const q of own)if((q-q%W)/W===y0+n){a=Math.min(a,q%W);b=Math.max(b,q%W);c++}return[b-a+1,c]};
+  const row=n=>{let a=W,b=-1,c=0;for(const q of own)if((q-q%W)/W===y0+n){a=Math.min(a,q%W);b=Math.max(b,q%W);c++}return[b-a+1,c,Math.abs((a-x0)-(x1-b))]};
   const my=y0+(bh>>1);
-  if(row(Math.floor(bh*.22))[0]>bw*.8||row(Math.floor(bh*.75))[0]<bw*.9||row(bh-2)[1]<bw*.65||!pastel(x0-3,my)||!pastel(x1+3,my))continue;
+  const top=row(Math.floor(bh*.22));
+  if(top[0]>bw*.8||top[2]>bw*.16||row(Math.floor(bh*.75))[0]<bw*.9||row(bh-2)[1]<bw*.65||!pastel(x0-3,my)||!pastel(x1+3,my))continue;
   out.push({x:x0/W,y:y0/H,w:bw/W,h:bh/H})}
  return out}
 
@@ -495,10 +496,12 @@ async function readImage(file,say){
   for(const o of data.lines){const b=o.bbox;if(o.text.trim())items.push({t:o.text.trim(),x:(sx+b.x0/k)/W,y:(sy+b.y0/k)/H,w:(b.x1-b.x0)/k/W,h:(b.y1-b.y0)/k/H})}}
  await w.setParameters({tessedit_pageseg_mode:'6'});
  for(const c of cards){say(done++,total);
-  c.locked=locks.some(k=>{const x=k.x+k.w/2,y=k.y+k.h/2;return x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h});
+  // замок крупнее букв и стоит в правой нижней части карточки
+  const mine=locks.filter(k=>{const x=k.x+k.w/2,y=k.y+k.h/2;return x>c.x+c.w*.6&&x<c.x+c.w&&y>c.y+c.h*.35&&y<c.y+c.h&&k.h>c.h*.22});
+  c.locked=!!mine.length;
   const cw=c.w*W,ch=c.h*H,zoom=Math.min(6,Math.max(1.5,260/ch));
   const part=canvasOf(img,c.x*W+3,c.y*H+3,cw*.86,ch-6,zoom),g=part.getContext('2d');
-  for(const k of locks){const x=Math.round((k.x*W-c.x*W-3)*zoom),y=Math.round((k.y*H-c.y*H-3)*zoom),kw=k.w*W*zoom,kh=k.h*H*zoom;
+  for(const k of mine){const x=Math.round((k.x*W-c.x*W-3)*zoom),y=Math.round((k.y*H-c.y*H-3)*zoom),kw=k.w*W*zoom,kh=k.h*H*zoom;
    if(x<0||y<0||x>part.width||y>part.height)continue;  // замок не должен читаться как буква в имени
    g.fillStyle=`rgb(${g.getImageData(Math.max(0,x-8),Math.round(y+kh/2),1,1).data.slice(0,3)})`;g.fillRect(x-6,y-6,kw+12,kh+12)}
   const{data}=await w.recognize(part);
@@ -559,8 +562,14 @@ function goneLessons(d,{items,cards},now){
  return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
 function known(d,name){const names=d.lessons.filter(x=>samePerson(x.name,name)).map(x=>x.name),n=a=>names.filter(x=>x===a).length;
  return names.length?names.reduce((a,b)=>n(b)>n(a)?b:a):name}
+// доля общих букв по порядку, от 0 до 1
+function alike(a,b){a=a.toLowerCase();b=b.toLowerCase();let row=Array(b.length+1).fill(0);
+ for(const c of a){let prev=0;for(let j=1;j<=b.length;j++){const t=row[j];row[j]=c===b[j-1]?prev+1:Math.max(row[j],row[j-1]);prev=t}}
+ return 2*row[b.length]/(a.length+b.length||1)}
 function markExisting(d,found){const out=[];
- for(let f of found){f={...f,name:known(d,f.name)};if(twin(out,f))continue;
+ for(let f of found){f={...f,name:known(d,f.name)};
+  // на одном месте в календаре один человек: похожее имя там же — это он, а не новый ученик
+  const here=d.lessons.find(l=>l.date===f.date&&l.start===f.start&&alike(l.name,f.name)>=.7);if(here)f.name=here.name;if(twin(out,f))continue;
   const old=twin(d.lessons,f),back=!!old&&old.state==='moved';out.push({...f,have:!!old&&!back,back})}
  return out}
 
