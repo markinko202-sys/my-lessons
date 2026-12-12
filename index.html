@@ -567,7 +567,16 @@ const columnOf=(c,heads,colw)=>{const mid=c.x+c.w/2,h=heads.reduce((a,b)=>Math.a
 function parseCalendar({items,cards},today){
  const{heads,colw}=dayColumns(items,today),out=[];
  if(!heads.length)return out;
- for(const c of cards){const i=c.lines.findIndex(t=>RANGE.test(t)),h=columnOf(c,heads,colw);if(i<0||!h)continue;
+ let scale;
+ for(const c of cards){const i=c.lines.findIndex(t=>RANGE.test(t)),h=columnOf(c,heads,colw);if(!h)continue;
+  if(i<0){  // короткая карточка (25 минут, пробный): времени на ней нет, только имя — время по высоте
+   const name=(c.lines.find(t=>/^\p{L}[\p{L}.' -]{1,30}$/u.test(t.replace(/^[^\p{L}]+|[^\p{L}.]+$/gu,'')))||'').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu,'');
+   if(!name||/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(name))continue;
+   scale=scale||timeScale(items,cards,heads[0].cx-colw/2);if(!scale||c.y<h.bottom)continue;
+   const mins=Math.round((c.y-scale.zero)/scale.step*12)*5;if(mins<0||mins>=1440)continue;
+   const len=c.h/scale.step*60<40?25:Math.max(25,Math.round(c.h/scale.step*12)*5),e=Math.min(1439,mins+len),hm=n=>two(Math.floor(n/60))+':'+two(n%60);
+   if(out.some(o=>o.date===h.date&&Math.abs(+o.start.slice(0,2)*60+ +o.start.slice(3)-mins)<10))continue;
+   out.push({date:h.date,start:hm(mins),end:hm(e),name,trial:trialColor(c.bg),locked:!!c.locked});continue}
   const m=c.lines[i].match(RANGE),name=(c.lines[i+1]||'').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu,'').replace(/\s+(?:o|O|Po|po|e|Q)$/,'');
   if(!name||+m[1]>23||+m[3]>23||+m[2]>59||+m[4]>59)continue;
   out.push({date:h.date,start:two(m[1])+':'+m[2],end:two(m[3])+':'+m[4],name,trial:trialColor(c.bg),locked:!!c.locked})}
