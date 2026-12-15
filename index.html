@@ -583,7 +583,7 @@ async function readImage(file,say){
   // замок крупнее букв и стоит в правой нижней части карточки
   const mine=locks.filter(k=>{const x=k.x+k.w/2,y=k.y+k.h/2;return x>c.x+c.w*.6&&x<c.x+c.w&&y>c.y+c.h*.35&&y<c.y+c.h&&k.h>c.h*.22});
   c.locked=!!mine.length;
-  const cw=c.w*W,ch=c.h*H,zoom=Math.min(6,Math.max(1.5,260/ch));
+  const cw=c.w*W,ch=c.h*H,zoom=Math.min(3,Math.max(1.5,260/ch))  // на коротких карточках сильное увеличение портит буквы («max r.» → «max F.»);
   const part=canvasOf(img,c.x*W+3,c.y*H+3,cw*.86,ch-6,zoom),g=part.getContext('2d');
   for(const k of mine){const x=Math.round((k.x*W-c.x*W-3)*zoom),y=Math.round((k.y*H-c.y*H-3)*zoom),kw=k.w*W*zoom,kh=k.h*H*zoom;
    if(x<0||y<0||x>part.width||y>part.height)continue;  // замок не должен читаться как буква в имени
