@@ -376,7 +376,9 @@ function findJoins(found){
   if(!a)continue;
   used.add(a);used.add(b);
   const covered=wraps(a.d)&&mn(a.d.end)>=mn(b.d.end);  // первая половина уже растянута до конца
-  joins.push({a,b,end:covered?a.d.end:b.d.end,covered})}
+  // короткая карточка (25 минут) показывает не весь урок, а длину берём стандартную: 50 минут
+  const len=x=>(mn(x.end)-mn(x.start)+1440)%1440,guess=len(a.d)===25||len(b.d)===25,hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  joins.push({a,b,end:covered?a.d.end:guess?hm(mn(a.d.start)+50):b.d.end,covered})}
  return joins}
 async function calendar(file){toast('Читаю скрин…');const r=await post('/api/parse',file);$('#toast').hidden=true;
  if(!r.found.length)return toast('Не нашёл уроков. Нужны дни недели сверху и время на карточках. Скрин с урока кидай на карточку.');
