@@ -622,7 +622,7 @@ function parseCalendar({items,cards},today){
    const mins=Math.round((c.y-scale.zero)/scale.step*12)*5;if(mins<0||mins>=1440)continue;
    const len=c.h/scale.step*60<40?25:Math.max(25,Math.round(c.h/scale.step*12)*5),e=Math.min(1439,mins+len),hm=n=>two(Math.floor(n/60))+':'+two(n%60);
    if(out.some(o=>o.date===h.date&&Math.abs(+o.start.slice(0,2)*60+ +o.start.slice(3)-mins)<10))continue;
-   out.push({date:h.date,start:hm(mins),end:hm(e),name,trial:trialColor(c.bg),locked:!!c.locked});continue}
+   out.push({date:h.date,start:hm(mins),end:hm(e),name,short:true,trial:trialColor(c.bg),locked:!!c.locked});continue}
   const m=c.lines[i].match(RANGE),name=(c.lines[i+1]||'').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu,'').replace(/\s+(?:o|O|Po|po|e|Q)$/,'');
   if(!name||+m[1]>23||+m[3]>23||+m[2]>59||+m[4]>59)continue;
   out.push({date:h.date,start:two(m[1])+':'+m[2],end:two(m[3])+':'+m[4],name,trial:trialColor(c.bg),locked:!!c.locked})}
@@ -657,8 +657,12 @@ function known(d,name){const names=d.lessons.filter(x=>samePerson(x.name,name)).
 function alike(a,b){a=a.toLowerCase();b=b.toLowerCase();let row=Array(b.length+1).fill(0);
  for(const c of a){let prev=0;for(let j=1;j<=b.length;j++){const t=row[j];row[j]=c===b[j-1]?prev+1:Math.max(row[j],row[j-1]);prev=t}}
  return 2*row[b.length]/(a.length+b.length||1)}
+// имя с короткой карточки скрин читает с ошибками («max r.» → «max.», «maxtr.»): ищем похожее среди уже записанных
+function looseKnown(d,name){const k=plain(name);if(k.length<3||d.lessons.some(x=>samePerson(x.name,name)))return name;
+ const c=d.lessons.map(x=>x.name).filter(n=>{const q=plain(n);return q.length!==k.length&&q.slice(0,3)===k.slice(0,3)&&alike(q,k)>=.7});
+ return c.length?c.reduce((a,b)=>c.filter(x=>x===b).length>c.filter(x=>x===a).length?b:a):name}
 function markExisting(d,found){const out=[];
- for(let f of found){f={...f,name:known(d,f.name)};
+ for(let f of found){f={...f,name:f.short?looseKnown(d,known(d,f.name)):known(d,f.name)};
   // на одном месте в календаре один человек: похожее имя там же — это он, а не новый ученик
   const here=d.lessons.find(l=>l.date===f.date&&l.start===f.start&&alike(l.name,f.name)>=.7);if(here)f.name=here.name;if(twin(out,f))continue;
   const old=twin(d.lessons,f),back=!!old&&old.state==='moved';out.push({...f,have:!!old&&!back,back})}
