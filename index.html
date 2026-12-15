@@ -197,8 +197,23 @@ const FLAG_ART=(()=>{
  EG:H('#CE1126','#fff','#222')+D('M12.5 8.5L15 9.5L17.5 8.5L16.6 12H13.4Z','#C09300'),
  LB:H('#ED1C24','#ED1C24','#ED1C24','#ED1C24')+R(0,5,30,10,'#fff')+D('M15 5.5L18 9H16.5L19.5 12.5H16V14.5H14V12.5H10.5L13.5 9H12Z','#00A651'),
  JO:H('#222','#fff','#007A3D')+D('M0 0L14 10L0 20Z','#CE1126')+S(5,10,2,'#fff'),
+ NL:H('#AE1C28','#fff','#21468B'),RU:H('#fff','#0039A6','#D52B1E'),UA:H('#0057B7','#FFD700'),RO:V('#002B7F','#FCD116','#CE1126'),BG:H('#fff','#00966E','#D62612'),
+ AT:H('#ED2939','#fff','#ED2939'),BE:V('#222','#FAE042','#ED2939'),HU:H('#CD2A3E','#fff','#436F4D'),LU:H('#ED2939','#fff','#00A1DE'),CO:R(0,0,30,10,'#FCD116')+R(0,10,30,5,'#003893')+R(0,15,30,5,'#CE1126'),
+ EE:H('#0072CE','#222','#fff'),LT:H('#FDB913','#006A44','#C1272D'),LV:R(0,0,30,20,'#9E3039')+R(0,8,30,4,'#fff'),
+ PE:V('#D91023','#fff','#D91023'),CL:R(0,0,30,10,'#fff')+R(0,10,30,10,'#D52B1E')+R(0,0,10,10,'#0039A6')+S(5,5,3,'#fff'),AM:H('#D90012','#0033A0','#F2A800'),
+ ID:H('#E70011','#fff'),TH:R(0,0,30,3.3,'#A51931')+R(0,3.3,30,3.3,'#fff')+R(0,6.6,30,6.8,'#2D2A4A')+R(0,13.4,30,3.3,'#fff')+R(0,16.7,30,3.3,'#A51931'),
+ CZ:H('#fff','#D7141A')+D('M0 0L15 10L0 20Z','#11457E'),SE:R(0,0,30,20,'#006AA7')+R(9,0,4,20,'#FECC00')+R(0,8,30,4,'#FECC00'),
+ NO:R(0,0,30,20,'#BA0C2F')+R(8,0,6,20,'#fff')+R(0,7,30,6,'#fff')+R(9.5,0,3,20,'#00205B')+R(0,8.5,30,3,'#00205B'),
+ FI:R(0,0,30,20,'#fff')+R(8,0,5,20,'#003580')+R(0,7.5,30,5,'#003580'),DK:R(0,0,30,20,'#C8102E')+R(9,0,3.5,20,'#fff')+R(0,8.25,30,3.5,'#fff'),
+ CH:R(0,0,30,20,'#D52B1E')+R(13,4,4,12,'#fff')+R(9,8,12,4,'#fff'),IL:R(0,0,30,20,'#fff')+R(0,2.5,30,2.5,'#0038B8')+R(0,15,30,2.5,'#0038B8')+S(15,10,4,'#0038B8'),
+ PK:R(0,0,30,20,'#01411C')+R(0,0,7.5,20,'#fff')+C(18,10,5,'#fff')+C(19.8,9,4.3,'#01411C'),VN:R(0,0,30,20,'#DA251D')+S(15,10.5,6,'#FFFF00'),
+ NG:V('#008751','#fff','#008751'),AZ:H('#00B5E2','#EF3340','#509E2F'),PT:R(0,0,12,20,'#006600')+R(12,0,18,20,'#FF0000')+C(12,10,3.6,'#FFE000'),
  SY:H('#007A3D','#fff','#222')+[8,15,22].map(x=>S(x,10,2.6,'#CE1126')).join('')}})();
-const flagPic=l=>{const e=flagOf(l),k=[...e].map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join('');return FLAG_ART[k]?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${(FLAGS.find(f=>f[0]===e)||['',k])[1]}">${FLAG_ART[k]}</svg>`:''};
+const ALL_FLAGS=()=>{const n=new Intl.DisplayNames(['ru'],{type:'region'}),out=[];
+ for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b);let t;try{t=n.of(c)}catch(e){continue}
+  if(!t||t===c||/^[A-Z]{2}$/.test(t))continue;out.push([String.fromCodePoint(127397+a,127397+b),t])}
+ return out.sort((x,y)=>x[1].localeCompare(y[1],'ru'))};
+const flagPic=l=>{const e=flagOf(l),k=[...e].map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join('');if(e&&!FLAG_ART[k])return`<span class="flag" role="img" aria-label="${esc(new Intl.DisplayNames(['ru'],{type:'region'}).of(k)||k)}" style="display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:.8em;line-height:1">${e}</span>`;return FLAG_ART[k]?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${(FLAGS.find(f=>f[0]===e)||['',k])[1]}">${FLAG_ART[k]}</svg>`:''};
 const sorted=a=>[...a].sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
 
 function toast(msg,label,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,6000)}
@@ -291,7 +306,7 @@ function modal(html){$('#md').innerHTML=html;$('#ov').hidden=false}
 function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Date()),start:'18:00',end:'18:50',note:'',state:'active',shots:[]};open=id||'new';
  modal(`<h2>${id?esc(l.name):'Новый урок'}</h2>
  <label for="en">Ученик</label><input id="en" value="${esc(l.name)}">
- <label for="eg">Флаг (язык ученика)</label><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
+ <label for="egs">Флаг (язык ученика)</label><input id="egs" type="search" placeholder="найти страну или язык…" autocomplete="off" style="margin-bottom:6px"><select id="eg">${FLAGS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}<optgroup label="Все страны">${ALL_FLAGS().map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</optgroup></select>
  <div class="f3"><div><label for="ed">Дата</label><input type="date" id="ed" value="${l.date}"></div><div><label for="es">Начало</label><input type="time" id="es" value="${l.start}"></div><div><label for="ee">Конец</label><input type="time" id="ee" value="${l.end}"></div></div>
  ${id?`<label>Что с уроком</label><div class="views kind">${[['active','будет'],['moved','перенесён'],['cancelled','отменён']].map(([v,t])=>`<button type="button" data-kind="${v}">${t}</button>`).join('')}</div>
  <div id="mv" class="f2" hidden><div><label for="eto">На какой день</label><select id="eto"><option value="">пока не знаю</option>${moveDays(l)}</select></div><div><label for="etm">Во сколько</label><input type="time" id="etm" value="${l.to?l.to.slice(11):l.start}"></div></div>`:''}
@@ -303,7 +318,13 @@ function edit(id){const l=S.lessons.find(x=>x.id===id)||{name:'',date:iso(new Da
  let kind=l.state==='moving'?'moved':l.state;
  const choose=k=>{kind=k;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));if($('#mv'))$('#mv').hidden=k!=='moved'};
  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind));choose(kind);
- const was=l.name?flagOf(l):'';$('#eg').value=was;thumbs();$('#cl').onclick=close;
+ const was=l.name?flagOf(l):'';$('#eg').value=was;
+ {const sel=$('#eg'),all=[...sel.querySelectorAll('option')].map(o=>[o.value,o.textContent]),pre=all.length-ALL_FLAGS().length;
+  $('#egs').oninput=e=>{const q=e.target.value.trim().toLowerCase().replace(/ё/g,'е'),cur=sel.value,
+   hit=all.filter(([v,t],i)=>!q||(i===0&&!q)||t.toLowerCase().replace(/ё/g,'е').includes(q));
+   sel.innerHTML=hit.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')||`<option value="${cur}">ничего не нашлось</option>`;
+   sel.value=hit.some(([v])=>v===cur)?cur:(hit[0]?hit[0][0]:'');if(q&&hit.length&&sel.value!==cur)sel.value=hit[0][0]}}
+thumbs();$('#cl').onclick=close;
  $('#ok').onclick=async()=>{const f={name:$('#en').value,date:$('#ed').value,start:$('#es').value,end:$('#ee').value,note:$('#eo').value,trial:$('#ep').checked,locked:$('#el').checked};if($('#eg').value!==was)f.flag=$('#eg').value;
   if(!f.name.trim()||!f.date||!f.start||!f.end)return toast('Заполни имя, дату и время');
   if(!id){const n=S.lessons.length;await op({op:'add',lessons:[f]});close();if(S.lessons.length===n)toast('Такой урок уже есть');return}
@@ -339,19 +360,44 @@ function findMoves(found,gone){const t=x=>new Date(x.date+'T'+x.start),moves=[],
   if(f){used.add(f);moves.push({g,f})}}
  return moves}
 const short=x=>fmt(day(x.date),{weekday:'short',day:'numeric',month:'short'})+' '+x.start;
+// Урок через полночь Preply режет на две карточки (23:30 в один день и 00:00 в следующий): склеиваем в один
+const mn=t=>+t.slice(0,2)*60+ +t.slice(3);
+const wraps=x=>mn(x.end)<=mn(x.start);
+const reaches=x=>wraps(x)||mn(x.end)>=1435;
+const sameWho=(a,b)=>{a=plain(a);b=plain(b);return a===b||(Math.min(a.length,b.length)>=3&&a.slice(0,3)===b.slice(0,3)&&a.slice(-1)===b.slice(-1))};
+function findJoins(found){
+ const act=S.lessons.filter(l=>l.state==='active'),prev=d=>iso(addD(day(d),-1));
+ const fnd=found.map(f=>({f,old:f.have?act.find(l=>l.date===f.date&&l.start===f.start&&sameWho(l.name,f.name)):null}));
+ // каждая карточка со скрина (и её сохранённый урок, если есть) плюс сохранённые уроки, которых на скрине нет
+ const pool=[...fnd.map(x=>({d:x.old||x.f,f:x.f,old:x.old})),...act.filter(l=>!fnd.some(x=>x.old===l)).map(l=>({d:l,f:null,old:l}))];
+ const joins=[],used=new Set();
+ for(const b of pool){if(mn(b.d.start)>5||used.has(b))continue;
+  const a=pool.find(x=>x!==b&&!used.has(x)&&x.d.date===prev(b.d.date)&&reaches(x.d)&&sameWho(x.d.name,b.d.name));
+  if(!a||(!a.f&&!b.f))continue;  // оба давно сохранены и скрин ни при чём
+  used.add(a);used.add(b);
+  const covered=wraps(a.d)&&mn(a.d.end)>=mn(b.d.end);  // первая половина уже растянута до конца
+  joins.push({a,b,end:covered?a.d.end:b.d.end,covered})}
+ return joins}
 async function calendar(file){toast('Читаю скрин…');const r=await post('/api/parse',file);$('#toast').hidden=true;
  if(!r.found.length)return toast('Не нашёл уроков. Нужны дни недели сверху и время на карточках. Скрин с урока кидай на карточку.');
  open=null;
  const moves=findMoves(r.found,r.gone),moved=new Set(moves.flatMap(m=>[m.f,m.g]));
+ const joins=findJoins(r.found).filter(j=>!(j.covered&&!j.b.old)),joinedF=new Set(joins.flatMap(j=>[j.a.f,j.b.f]).filter(Boolean));
+ const quiet=findJoins(r.found).filter(j=>j.covered&&!j.b.old&&j.b.f).map(j=>j.b.f);
  // прошедший урок без нового времени не трогаем
  const gone=r.gone.filter(g=>!g.past&&!moved.has(g));
- modal(`<h2>Нашёл уроки</h2>`+(moves.length?`<h2>Перенесены</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отметки и заметка переедут на новое время. Сними галочку, если это разные уроки.</p>`+moves.map((m,i)=>`<label class="found"><input type="checkbox" data-move="${i}" checked><span><b>${esc(m.f.name)}</b> · ${short(m.g)} → <b>${short(m.f)}</b>${m.f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}</span></label>`).join('')+'<h2 style="margin-top:16px">Остальные уроки</h2>':'')+r.found.map((f,i)=>{if(moved.has(f))return'';const h=f.have,b=f.back?' <span class="tag">снова в календаре</span>':'';return`<label class="found"><input type="checkbox" data-i="${i}" ${h?'disabled':'checked'}><span>${fmt(day(f.date),{weekday:'short',day:'numeric',month:'short'})} · ${f.start}–${f.end} · <b>${esc(f.name)}</b>${f.trial?' <span class="tag trial">пробный</span>':''}${f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}${h?' <span class="tag">уже есть</span>':b}</span></label>`}).join('')+(gone.length?`<h2 style="margin-top:16px">Пропали из календаря</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отмечу «перенесён». Сними галочку, если урок на месте.</p>`+gone.map(g=>`<label class="found"><input type="checkbox" data-gone="${esc(g.id)}" checked><span>${fmt(day(g.date),{weekday:'short',day:'numeric',month:'short'})} · ${g.start}–${g.end} · <b>${esc(g.name)}</b></span></label>`).join(''):'')+`<div class="sec" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" id="cl">Отмена</button><button class="btn" id="ok">${gone.length||moves.length?'Сохранить':'Добавить'}</button></div>`);
- $('#cl').onclick=close;$('#ok').onclick=async()=>{const pick=[...document.querySelectorAll('[data-i]:checked')].map(c=>r.found[c.dataset.i]).concat(r.found.filter(f=>f.have));// у знакомых уроков обновится замок
- const n=S.lessons.length;const ids=[...document.querySelectorAll('[data-gone]:checked')].map(c=>c.dataset.gone),done=[];
+ modal(`<h2>Нашёл уроки</h2>`+(joins.length?`<h2>Один урок через полночь</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Preply режет такой урок на две карточки. Склею в один. Сними галочку, если это разные уроки.</p>`+joins.map((j,i)=>`<label class="found"><input type="checkbox" data-join="${i}" checked><span><b>${esc(j.a.d.name)}</b> · ${short(j.a.d)}–${j.a.d.end} + ${j.b.d.start}–${j.b.d.end} → <b>${j.a.d.start}–${j.end}</b>${j.a.d.trial||j.b.d.trial?' <span class="tag trial">пробный</span>':''}</span></label>`).join('')+(moves.length?'':'<h2 style="margin-top:16px">Остальные уроки</h2>'):'')+(moves.length?`<h2>Перенесены</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отметки и заметка переедут на новое время. Сними галочку, если это разные уроки.</p>`+moves.map((m,i)=>`<label class="found"><input type="checkbox" data-move="${i}" checked><span><b>${esc(m.f.name)}</b> · ${short(m.g)} → <b>${short(m.f)}</b>${m.f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}</span></label>`).join('')+'<h2 style="margin-top:16px">Остальные уроки</h2>':'')+r.found.map((f,i)=>{if(moved.has(f)||joinedF.has(f)||quiet.includes(f))return'';const h=f.have,b=f.back?' <span class="tag">снова в календаре</span>':'';return`<label class="found"><input type="checkbox" data-i="${i}" ${h?'disabled':'checked'}><span>${fmt(day(f.date),{weekday:'short',day:'numeric',month:'short'})} · ${f.start}–${f.end} · <b>${esc(f.name)}</b>${f.trial?' <span class="tag trial">пробный</span>':''}${f.locked?` <span class="tag lk">${pic('lock')}с замком</span>`:''}${h?' <span class="tag">уже есть</span>':b}</span></label>`}).join('')+(gone.length?`<h2 style="margin-top:16px">Пропали из календаря</h2><p style="margin:4px 0;color:var(--muted);font-size:.85rem">Отмечу «перенесён». Сними галочку, если урок на месте.</p>`+gone.map(g=>`<label class="found"><input type="checkbox" data-gone="${esc(g.id)}" checked><span>${fmt(day(g.date),{weekday:'short',day:'numeric',month:'short'})} · ${g.start}–${g.end} · <b>${esc(g.name)}</b></span></label>`).join(''):'')+`<div class="sec" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" id="cl">Отмена</button><button class="btn" id="ok">${gone.length||moves.length||joins.length?'Сохранить':'Добавить'}</button></div>`);
+ $('#cl').onclick=close;$('#ok').onclick=async()=>{const jn=[...document.querySelectorAll('[data-join]:checked')].map(c=>joins[c.dataset.join]),skip=new Set([...quiet,...jn.flatMap(j=>[j.a.f,j.b.f])]);
+ const pick=[...document.querySelectorAll('[data-i]:checked')].map(c=>r.found[c.dataset.i]).concat(r.found.filter(f=>f.have)).filter(f=>!skip.has(f));// у знакомых уроков обновится замок
+ const n=S.lessons.length;let glued=0;const ids=[...document.querySelectorAll('[data-gone]:checked')].map(c=>c.dataset.gone),done=[];
   document.querySelectorAll('[data-move]').forEach(c=>{const{g,f}=moves[c.dataset.move],old=S.lessons.find(x=>x.id===g.id);
    if(!c.checked)return pick.push(f);
    pick.push({...f,lesson:!!old.lesson,homework:!!old.homework,renewed:!!old.renewed,letter:!!old.letter,note:old.note||''});done.push({id:g.id,to:f.date+' '+f.start})});
-  await op({op:'add',lessons:pick});for(const m of done)await patch(m.id,{state:'moved',to:m.to});if(ids.length)await op({op:'moved',ids});close();toast('Добавлено уроков: '+(S.lessons.length-n-done.length)+(ids.length+done.length?', перенесено: '+(ids.length+done.length):''))}}
+  for(const j of jn){const{a,b}=j,o=b.old,keep={};
+   if(o){keep.lesson=!!(a.d.lesson||o.lesson);keep.homework=!!(a.d.homework||o.homework);keep.renewed=!!(a.d.renewed||o.renewed);keep.letter=!!(a.d.letter||o.letter);keep.note=[a.d.note,o.note].filter(Boolean).join('\n')}
+   if(a.old)await patch(a.old.id,{end:j.end,...keep});else pick.push({...a.f,end:j.end,...keep});
+   if(o)await op({op:'delete',id:o.id});glued++}
+  await op({op:'add',lessons:pick});for(const m of done)await patch(m.id,{state:'moved',to:m.to});if(ids.length)await op({op:'moved',ids});close();toast('Добавлено уроков: '+(S.lessons.length-n-done.length+glued)+(glued?', склеено: '+glued:'')+(ids.length+done.length?', перенесено: '+(ids.length+done.length):''))}}
 
 document.addEventListener('click',e=>{const q=s=>e.target.closest(s),l=q('.les,.ev'),k=q('[data-chk]'),v=q('[data-view]');
  if(v){view=v.dataset.view;try{localStorage.setItem('view',view)}catch(x){}draw()}
