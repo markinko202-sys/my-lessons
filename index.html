@@ -364,7 +364,7 @@ const short=x=>fmt(day(x.date),{weekday:'short',day:'numeric',month:'short'})+' 
 const mn=t=>+t.slice(0,2)*60+ +t.slice(3);
 const wraps=x=>mn(x.end)<=mn(x.start);
 const reaches=x=>wraps(x)||mn(x.end)>=1435;
-const sameWho=(a,b)=>{a=plain(a);b=plain(b);return a===b||(Math.min(a.length,b.length)>=3&&a.slice(0,3)===b.slice(0,3)&&a.slice(-1)===b.slice(-1))};
+const sameWho=(a,b)=>{a=plain(a);b=plain(b);return a===b||(Math.min(a.length,b.length)>=3&&a.slice(0,3)===b.slice(0,3))};  // скрин путает конец имени: «max.», «max r.», «maxtr.»
 function findJoins(found){
  const act=S.lessons.filter(l=>l.state==='active'),prev=d=>iso(addD(day(d),-1));
  const fnd=found.map(f=>({f,old:f.have?act.find(l=>l.date===f.date&&l.start===f.start&&sameWho(l.name,f.name)):null}));
@@ -373,7 +373,7 @@ function findJoins(found){
  const joins=[],used=new Set();
  for(const b of pool){if(mn(b.d.start)>5||used.has(b))continue;
   const a=pool.find(x=>x!==b&&!used.has(x)&&x.d.date===prev(b.d.date)&&reaches(x.d)&&sameWho(x.d.name,b.d.name));
-  if(!a||(!a.f&&!b.f))continue;  // оба давно сохранены и скрин ни при чём
+  if(!a)continue;
   used.add(a);used.add(b);
   const covered=wraps(a.d)&&mn(a.d.end)>=mn(b.d.end);  // первая половина уже растянута до конца
   joins.push({a,b,end:covered?a.d.end:b.d.end,covered})}
