@@ -157,7 +157,7 @@ function waiting(){const now=Date.now(),who=new Map(),add=(l,t)=>{const k=plain(
 function near(l){if(!counts(l)||l.lesson)return'';const[a,b]=times(l),n=Date.now();if(n>=b)return'';return a-n<2*36e5?'urgent':a-n<4*36e5?'soon':''}
 function until(l){const m=Math.ceil((times(l)[0]-Date.now())/6e4);if(m<=0)return'идёт сейчас';return'через '+(m>=60?Math.floor(m/60)+' ч ':'')+(m%60?m%60+' мин':'')}
 // флаг ученика: у нового урока берётся с других уроков того же человека
-const FLAGS=[['','без флага'],['🇬🇧','английский'],['🇺🇸','США'],['🇮🇪','Ирландия'],['🇵🇱','польский'],['🇫🇷','французский'],['🇩🇪','немецкий'],['🇪🇸','испанский'],['🇦🇷','Аргентина'],['🇲🇽','Мексика'],['🇮🇹','итальянский'],['🇧🇷','португальский'],['🇬🇷','греческий'],['🇨🇾','Кипр'],['🇹🇷','турецкий'],['🇨🇳','китайский'],['🇰🇷','корейский'],['🇯🇵','японский'],['🇮🇳','Индия'],['🇲🇾','Малайзия'],['🇦🇪','ОАЭ'],['🇸🇦','Саудовская Аравия'],['🇮🇶','Ирак'],['🇮🇷','персидский'],['🇪🇬','Египет'],['🇱🇧','Ливан'],['🇯🇴','Иордания'],['🇸🇾','Сирия']];
+const FLAGS=[['','без флага'],['🇬🇧','английский'],['🇺🇸','США'],['🇮🇪','Ирландия'],['🇵🇱','польский'],['🇫🇷','французский'],['🇩🇪','немецкий'],['🇪🇸','испанский'],['🇦🇷','Аргентина'],['🇲🇽','Мексика'],['🇮🇹','итальянский'],['🇧🇷','португальский'],['🇬🇷','греческий'],['🇨🇾','Кипр'],['🇹🇷','турецкий'],['🇨🇳','китайский'],['🇰🇷','корейский'],['🇯🇵','японский'],['🇮🇳','Индия'],['🇲🇾','Малайзия'],['🇲🇲','Мьянма'],['🇦🇪','ОАЭ'],['🇸🇦','Саудовская Аравия'],['🇮🇶','Ирак'],['🇮🇷','персидский'],['🇪🇬','Египет'],['🇱🇧','Ливан'],['🇯🇴','Иордания'],['🇸🇾','Сирия']];
 const plain=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const flagOf=l=>l.flag??S.lessons.find(x=>x.flag!==undefined&&plain(x.name)===plain(l.name))?.flag??'';
 // ученики из расписания: их можно отмечать в заметках через @
@@ -208,12 +208,13 @@ const FLAG_ART=(()=>{
  CH:R(0,0,30,20,'#D52B1E')+R(13,4,4,12,'#fff')+R(9,8,12,4,'#fff'),IL:R(0,0,30,20,'#fff')+R(0,2.5,30,2.5,'#0038B8')+R(0,15,30,2.5,'#0038B8')+S(15,10,4,'#0038B8'),
  PK:R(0,0,30,20,'#01411C')+R(0,0,7.5,20,'#fff')+C(18,10,5,'#fff')+C(19.8,9,4.3,'#01411C'),VN:R(0,0,30,20,'#DA251D')+S(15,10.5,6,'#FFFF00'),
  NG:V('#008751','#fff','#008751'),AZ:H('#00B5E2','#EF3340','#509E2F'),PT:R(0,0,12,20,'#006600')+R(12,0,18,20,'#FF0000')+C(12,10,3.6,'#FFE000'),
+ MM:H('#FECB00','#34B233','#EA2839')+S(15,10.6,8,'#fff'),
  SY:H('#007A3D','#fff','#222')+[8,15,22].map(x=>S(x,10,2.6,'#CE1126')).join('')}})();
 const ALL_FLAGS=()=>{const n=new Intl.DisplayNames(['ru'],{type:'region'}),out=[];
  for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b);let t;try{t=n.of(c)}catch(e){continue}
-  if(!t||t===c||/^[A-Z]{2}$/.test(t))continue;out.push([String.fromCodePoint(127397+a,127397+b),t])}
+  if(c==='BU'||!t||t===c||/^[A-Z]{2}$/.test(t))continue;out.push([String.fromCodePoint(127397+a,127397+b),t])}
  return out.sort((x,y)=>x[1].localeCompare(y[1],'ru'))};
-const flagPic=l=>{const e=flagOf(l),k=[...e].map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join('');if(e&&!FLAG_ART[k])return`<span class="flag" role="img" aria-label="${esc(new Intl.DisplayNames(['ru'],{type:'region'}).of(k)||k)}" style="display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:.8em;line-height:1">${e}</span>`;return FLAG_ART[k]?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${(FLAGS.find(f=>f[0]===e)||['',k])[1]}">${FLAG_ART[k]}</svg>`:''};
+const flagPic=l=>{const e=flagOf(l).replace('🇧🇺','🇲🇲'),k=[...e].map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join('');if(e&&!FLAG_ART[k])return`<span class="flag" role="img" aria-label="${esc(new Intl.DisplayNames(['ru'],{type:'region'}).of(k)||k)}" style="display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:.8em;line-height:1">${e}</span>`;return FLAG_ART[k]?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${(FLAGS.find(f=>f[0]===e)||['',k])[1]}">${FLAG_ART[k]}</svg>`:''};
 const sorted=a=>[...a].sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
 
 function toast(msg,label,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,6000)}
