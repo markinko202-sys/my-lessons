@@ -16,6 +16,7 @@ button{font:800 .95rem Nunito,system-ui,sans-serif;color:var(--ink);cursor:point
 input,textarea,select{font:700 1rem Nunito,system-ui,sans-serif;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:8px 12px;background:#fff;width:100%}textarea{resize:vertical;min-height:80px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:10px 0 18px}.stat{display:flex;align-items:center;gap:12px;padding:10px 14px}.stat .pic{width:52px;height:52px}.stat b{display:block;font-size:1.6rem;line-height:1.1}.stat span{color:var(--muted);font-size:.85rem}
 button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
+.stat[data-tip]{position:relative}.stat[data-tip]::after{content:attr(data-tip);white-space:pre;position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);background:#4B3A48;color:#fff;font-size:.85rem;line-height:1.5;padding:8px 14px;border-radius:12px;box-shadow:0 6px 18px rgba(75,58,72,.25);opacity:0;pointer-events:none;transition:opacity .12s;z-index:30}.stat[data-tip]:hover::after,.stat[data-tip]:focus::after{opacity:1}
 .found .pic.av{width:44px;height:44px;flex:none}
 .tag.lk .pic,.pic.mini{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:3px}.pic.mini{margin:0 0 0 4px}.les.locked,.ev.locked{border-style:dashed;opacity:.75}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}aside{display:grid;gap:18px}
@@ -282,7 +283,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  const td=act.filter(l=>lday(l)===today);
  const stat=(img,n,t,tag='div',x='')=>`<${tag} class="card stat" ${x}>${pic(img)}<div><b>${n}</b><span>${t}</span></div></${tag}>`;
  const wait=waiting();
- $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю','div',`title="${esc('За неделю: активных уроков — '+wk.filter(l=>!l.trial).length+', пробных — '+wk.filter(l=>l.trial).length+' (всего '+wk.length+')')}"`)+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'на этой неделе все продлили'}"`);
+ $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю','div',`data-tip="${esc('Активных уроков: '+wk.filter(l=>!l.trial).length+'\nПробных: '+wk.filter(l=>l.trial).length)}" tabindex="0"`)+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'на этой неделе все продлили'}"`);
  $('#wait').onclick=whoWaits;
  const t=$('#todo');t.hidden=false;t.className='card pad'+(todo.length?'':' ok');
  t.innerHTML=todo.length?`<h2>Пора сделать</h2>`+todo.map(l=>card(l,true)).join(''):pic('tea')+'<div><h2>Долгов нет</h2>Можно выпить чаю.</div>';
