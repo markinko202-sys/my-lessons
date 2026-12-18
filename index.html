@@ -282,7 +282,7 @@ function draw(){const now=new Date(),today=dayOf(now),all=sorted(S.lessons),act=
  const td=act.filter(l=>lday(l)===today);
  const stat=(img,n,t,tag='div',x='')=>`<${tag} class="card stat" ${x}>${pic(img)}<div><b>${n}</b><span>${t}</span></div></${tag}>`;
  const wait=waiting();
- $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю')+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'на этой неделе все продлили'}"`);
+ $('#stats').innerHTML=stat('sun',td.length,'уроков сегодня')+stat('clock',todo.length,'ждут отметки')+stat('star',wk.filter(done).length+' / '+wk.length,'готово за неделю','div',`title="${esc('За неделю: активных уроков — '+wk.filter(l=>!l.trial).length+', пробных — '+wk.filter(l=>l.trial).length+' (всего '+wk.length+')')}"`)+stat('lock',wait.length,'не продлили','button',`id="wait" title="${esc(wait.map(w=>w.l.name).join(', '))||'на этой неделе все продлили'}"`);
  $('#wait').onclick=whoWaits;
  const t=$('#todo');t.hidden=false;t.className='card pad'+(todo.length?'':' ok');
  t.innerHTML=todo.length?`<h2>Пора сделать</h2>`+todo.map(l=>card(l,true)).join(''):pic('tea')+'<div><h2>Долгов нет</h2>Можно выпить чаю.</div>';
